@@ -1,0 +1,233 @@
+#startup {
+  position: fixed;
+  inset: 30% 20% auto;
+  background: #243348;
+  z-index: 9;
+  padding: 30px;
+}
+#draft,
+#trace,
+#guide {
+  color: #e2ebf5;
+  background: #19212d;
+  border: 1px solid #495869;
+  border-radius: 12px;
+  padding: 0;
+  box-shadow: 0 12px 55px #0009;
+}
+dialog::backdrop {
+  background: #040a14b5;
+}
+#draft[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: min(1580px, 97vw);
+  height: 94dvh;
+  max-width: 98vw;
+  max-height: 97dvh;
+}
+.dh,
+.dw,
+.dc {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 0;
+}
+.dh {
+  padding: 10px 14px;
+  border-bottom: 1px solid #344051;
+  flex-wrap: wrap;
+}
+.dh b {
+  font-size: 17px;
+}
+.dh span {
+  color: #a7bfce;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+#draft .dw {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr) 248px;
+  align-items: stretch;
+  gap: 0;
+}
+.dl,
+.dr {
+  overflow: auto;
+  padding: 0 12px 15px;
+}
+#draft :is(.dl, #dsList, #dsDims) > button {
+  display: block;
+  width: 100%;
+  margin: 4px 0;
+  text-align: left;
+  padding: 7px 10px;
+}
+#draft .dl button.on,
+#draft button.chosen {
+  color: #8ff0d6;
+  background: #1a3e3f;
+  border-color: #487b74;
+}
+#draft .dl label input[type='number'] {
+  width: 60px;
+  font-size: 13px;
+}
+#draft .dc {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0;
+  background: #101722;
+}
+#draft canvas {
+  cursor: crosshair;
+  min-height: 0;
+  min-width: 0;
+}
+#dsPos {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#dsHelp,
+#dsMsg {
+  padding: 10px 15px;
+  color: #becfe4;
+  border-top: 1px solid #324153;
+  line-height: 1.55;
+}
+#dsMsg {
+  background: #131b25;
+}
+#draft button:disabled {
+  opacity: 0.42;
+}
+#draft .row {
+  margin: 5px 0;
+}
+#draft small,
+#trace small,
+#guide small {
+  display: block;
+  line-height: 1.55;
+  color: #a8bdd1;
+  margin: 9px 0;
+}
+#draft #dsList {
+  max-height: 21vh;
+  overflow: auto;
+}
+#draft #dsList button {
+  font-size: 12px;
+}
+#trace {
+  width: min(780px, 94vw);
+}
+#trace .body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 245px;
+  padding: 14px;
+  gap: 16px;
+}
+#trace svg {
+  width: 100%;
+  height: min(53vh, 460px);
+  background: #101820;
+  border-radius: 7px;
+}
+#guide {
+  width: 670px;
+  line-height: 1.65;
+  padding: 18px 26px;
+}
+#guide h3 {
+  margin: 15px 0 2px;
+  color: #91e6d3;
+}
+#guide p {
+  margin: 4px 0;
+}
+#guide b {
+  color: #dbe9f5;
+}
+#guide a {
+  color: #a8d7ff;
+}
+#guide .dh {
+  padding: 0 0 12px;
+  position: sticky;
+  top: 0;
+  background: #19212d;
+}
+#bar .tools button:first-child,
+.draftEdit {
+  border-color: #447a72;
+  background: #193e3c;
+  color: #a0f4dd;
+}
+#right .draftEdit {
+  width: 100%;
+  margin: 5px 0 9px;
+}
+#left #ntInfo {
+  margin: 6px 0 10px;
+  padding: 8px 10px;
+  border-left: 2px solid #629a8d;
+  background: #17282d;
+}
+#left #ntInfo small {
+  margin: 2px 0 6px;
+}
+#right .pose .row button,
+#left .row button {
+  white-space: normal;
+}
+#right #target {
+  width: 100%;
+}
+#right .stat small {
+  color: #bfd1df;
+}
+#left #queryParts {
+  margin: 0 0 5px;
+}
+#left #list .obj[hidden] {
+  display: none;
+}
+#draft .primary,
+#trace .primary,
+#guide .primary {
+  background: #7de3c7;
+  color: #102729;
+  font-weight: 650;
+  width: auto;
+  margin: 0;
+  padding: 7px 13px;
+}
+@media (max-height: 740px) {
+  #draft .dl button {
+    padding: 4px 6px !important;
+  }
+  #draft h3 {
+    margin: 9px 0 5px;
+  }
+  #draft .dl label {
+    margin: 4px 0;
+  }
+}
+@media (max-width: 1090px) {
+  header small {
+    display: none;
+  }
+  header button,
+  header .file {
+    padding-inline: 6px;
+  }
+  #bar .tools {
+    flex-shrink: 0;
+  }
+}

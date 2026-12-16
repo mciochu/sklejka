@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sklejka Studio · Offline</title>
+    <link rel="stylesheet" href="Studio/style/podstawy.css" />
+    <link rel="stylesheet" href="Studio/style/uklad.css" />
+    <link rel="stylesheet" href="Studio/style/biblioteka.css" />
+    <link rel="stylesheet" href="Studio/style/warsztat.css" />
+  </head>
+  <body>
+    <header>
+      <b>
+        ◩ &nbsp; Sklejka
+        <small>STUDIO &nbsp; 1.5 · OFFLINE</small>
+      </b>
+      <button onclick="init(true)">＋ Nowy</button>
+      <button onclick="undo()">↶ Cofnij</button>
+      <button onclick="redo()">↷ Ponów</button>
+      <input type="file" hidden id="profileIn" accept=".json" onchange="profileInFile(this)" />
+      <button onclick="guideOpen()" title="Instrukcja i skróty">?</button>
+      <div id="views"></div>
+      <label class="file">
+        Otwórz
+        <input hidden type="file" accept=".json" onchange="openFile(this)" />
+      </label>
+      <input
+        hidden
+        type="file"
+        id="importArt"
+        accept=".svg,.png,.jpg,.jpeg,.webp"
+        onchange="loadArt(this)"
+      />
+      <button onclick="saveProject()">Zapisz projekt</button>
+      <button id="export" onclick="output()">Eksport SVG ↓</button>
+    </header>
+    <div id="bar"></div>
+    <main>
+      <aside id="left"></aside>
+      <section>
+        <canvas id="c"></canvas>
+        <nav id="tabs"></nav>
+        <div id="cam"></div>
+        <article id="hint"></article>
+      </section>
+      <aside id="right"></aside>
+    </main>
+    <footer id="statusbar" onclick="go(1)"></footer>
+    <dialog id="library12" oncancel="bxClose()">
+      <div class="bxHead">
+        <b>
+          Biblioteka
+          <span>Boxes.py</span>
+        </b>
+        <button onclick="bxClose()" aria-label="Zamknij">✕</button>
+      </div>
+      <div id="bxSearch">
+        <div class="row">
+          <input type="search" id="bxText" placeholder="Szukaj, np. pudełko" oninput="bxFilter()" />
+          <select id="bxGroup" onchange="bxFilter()"></select>
+        </div>
+        <small id="bxNumber"></small>
+        <label title="Test domyślnych ustawień na arkuszu 400 × 400 mm">
+          Przeszły kontrolę · 400 × 400 mm
+          <input type="checkbox" id="bxReady" onchange="bxFilter()" />
+        </label>
+        <div id="bxList"></div>
+      </div>
+      <div hidden id="bxConfig">
+        <div class="bxHead">
+          <button onclick="bxBrowse()">‹ Lista</button>
+          <b id="bxName"></b>
+          <button onclick="bxPick(bxAll.indexOf(bxRow),false)" title="Przywróć ustawienia początkowe">
+            Reset
+          </button>
+        </div>
+        <img id="bxPic" alt="Podgląd cięcia" />
+        <small id="bxDesc"></small>
+        <small id="bxHelp"></small>
+        <div id="bxFields"></div>
+        <small id="bxState" role="status"></small>
+        <div class="row">
+          <button
+            id="bxSVG"
+            onclick="if(confirm('SVG generatora ma własne kolory i układ, bez kontroli 3 mm oraz zmian ręcznych. Sprawdź warstwy w LightBurn. Zapisać?'))save(bxRow.name+'-Boxes.svg',bxModel.raw)"
+            title="Oryginalny układ i kolory Boxes.py bez kontroli 3 mm"
+          >
+            SVG generatora
+          </button>
+          <button class="primary" id="bxApply" onclick="bxApplyModel()">Wczytaj części</button>
+        </div>
+      </div>
+      <small class="bxCredit">
+        <a href="https://github.com/florianfesti/boxes" target="_blank" rel="noopener">
+          Boxes.py · Florian Festi i współautorzy
+        </a>
+        ·
+        <a href="#" onclick="download14('sources','Sklejka-zrodla.zip');return false">
+          Źródła i licencje
+        </a>
+        <br />
+        <button style="margin-top:5px;font-size:12px;width:100%" onclick="checkGithub14(this)">
+          Sprawdź zmiany w generatorach na GitHubie
+        </button>
+      </small>
+    </dialog>
+    <dialog id="draft"></dialog>
+    <dialog id="trace"></dialog>
+    <dialog id="guide"></dialog>
+    <div id="startup">
+      Ładowanie programu… Jeśli ten napis pozostaje, skopiuj też folder Studio obok Sklejka.html.
+    </div>
+    <script src="Studio/rdzen/stan.js"></script>
+    <script src="Studio/ui/narzedzia.js"></script>
+    <script src="Studio/geometria/azur.js"></script>
+    <script src="Studio/geometria/zawiasy.js"></script>
+    <script src="Studio/ui/wzory.js"></script>
+    <script src="Studio/szablony/lampion.js"></script>
+    <script src="Studio/rdzen/historia.js"></script>
+    <script src="Studio/rdzen/czesci.js"></script>
+    <script src="Studio/szablony/zestawy.js"></script>
+    <script src="Studio/ui/nawigacja.js"></script>
+    <script src="Studio/ui/lewy-panel.js"></script>
+    <script src="Studio/ui/inspektor.js"></script>
+    <script src="Studio/ui/widoki.js"></script>
+    <script src="Studio/ui/podsumowanie.js"></script>
+    <script src="Studio/geometria/kontrola.js"></script>
+    <script src="Studio/rdzen/skala.js"></script>
+    <script src="Studio/ciecie/ukladanie.js"></script>
+    <script src="Studio/ciecie/wspolne-krawedzie.js"></script>
+    <script src="Studio/ciecie/arkusze.js"></script>
+    <script src="Studio/geometria/zlacza.js"></script>
+    <script src="Studio/widok/scena.js"></script>
+    <script src="Studio/geometria/grawer.js"></script>
+    <script src="Studio/rdzen/pliki.js"></script>
+    <script src="Studio/widok/edycja.js"></script>
+    <script src="Studio/szkic/obraz.js"></script>
+    <script src="Studio/widok/mysz.js"></script>
+    <script src="Studio/widok/bryly.js"></script>
+    <script
+      src="Studio/boxes/zasoby.js"
+      data-catalog="Studio/vendor/boxes/katalog.js"
+      data-engine="Studio/vendor/boxes/silnik-boxes.js"
+    ></script>
+    <script src="Studio/boxes/biblioteka.js"></script>
+    <script src="Studio/boxes/formularz.js"></script>
+    <script src="Studio/boxes/czesci.js"></script>
+    <script src="Studio/boxes/silnik.js"></script>
+    <script src="Studio/szablony/walcownia/ustawienia.js"></script>
+    <script src="Studio/szkic/kontury.js"></script>
+    <script src="Studio/szkic/formularz.js"></script>
+    <script src="Studio/szkic/plotno.js"></script>
+    <script src="Studio/szkic/zatwierdzanie.js"></script>
+    <script src="Studio/szkic/edytor.js"></script>
+    <script src="Studio/szkic/import.js"></script>
+    <script src="Studio/geometria/montaz.js"></script>
+    <script src="Studio/ciecie/zip.js"></script>
+    <script src="Studio/ciecie/produkcja.js"></script>
+    <script src="Studio/widok/bryla-obj.js"></script>
+    <script src="Studio/ui/pomoc.js"></script>
+    <script src="Studio/szablony/walcownia/starsze-modele.js"></script>
+    <script src="Studio/szablony/walcownia/model.js"></script>
+    <script src="Studio/szablony/walcownia/polaczenia.js"></script>
+    <script src="Studio/szablony/walcownia/grawer.js"></script>
+    <script src="Studio/szablony/walcownia/montaz.js"></script>
+    <script src="Studio/szablony/walcownia/szczyty.js"></script>
+    <script src="Studio/szablony/walcownia/komora.js"></script>
+    <script src="Studio/szablony/walcownia/kanal.js"></script>
+    <script src="Studio/szablony/walcownia/filary.js"></script>
+    <script src="Studio/szablony/walcownia/skrzydla.js"></script>
+    <script src="Studio/szablony/walcownia/przelot.js"></script>
+    <script src="Studio/szablony/walcownia/plan.js"></script>
+    <script src="Studio/szablony/walcownia/instrukcja.js"></script>
+    <script src="Studio/start.js"></script>
+  </body>
+</html>

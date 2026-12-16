@@ -1,0 +1,126 @@
+#library12 {
+  position: fixed;
+  inset: 0 auto 0 16px;
+  margin: auto 0;
+  width: min(410px, 94vw);
+  height: min(740px, 92dvh);
+  max-height: 92dvh;
+  border: 1px solid #405667;
+  background: #18212b;
+  color: #e3edf6;
+  padding: 14px 16px;
+  border-radius: 14px;
+  box-shadow: 0 16px 70px #0009;
+}
+#library12[open],
+#library12 :is(#bxSearch, #bxConfig):not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  flex: 1;
+}
+#library12::backdrop {
+  background: #02060a47;
+}
+#library12 .bxHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 16px;
+  gap: 8px;
+}
+.bxHead span,
+.bxOpen span,
+#bxState {
+  color: #87e8cb;
+}
+#bxList,
+#bxFields {
+  overflow: auto;
+  min-height: 80px;
+  flex: 1;
+  scrollbar-gutter: stable;
+}
+#bxList button {
+  width: 100%;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid #303b48;
+  padding: 7px;
+  font-size: 14px;
+}
+#bxList button:hover {
+  background: #263b41;
+}
+#bxList button span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+#bxList img {
+  width: 68px;
+  height: 50px;
+  object-fit: contain;
+  background: #10171e;
+  border-radius: 6px;
+  padding: 3px;
+}
+#bxPic {
+  width: 100%;
+  height: clamp(82px, 20vh, 172px);
+  object-fit: contain;
+  background: #eeeae2;
+  border-radius: 8px;
+  padding: 7px;
+}
+#library12 small {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+#bxText {
+  flex: 1.55;
+}
+#bxFields label {
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+#bxFields label > *:not([type='checkbox']) {
+  width: 46%;
+  flex-shrink: 0;
+}
+#bxFields details {
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+#bxFields summary {
+  cursor: pointer;
+  color: #a8e0db;
+}
+#bxFields textarea {
+  background: #111821;
+  border: 1px solid #415262;
+  min-height: 85px;
+}
+.bxCredit a {
+  color: #9aadc2;
+}
+#library12 button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+#bxDesc {
+  max-height: 3em;
+  overflow: auto;
+}
+#library12 .row button {
+  padding: 8px;
+}
+#left .bxOpen {
+  margin: 6px 0;
+  background: #23373e;
+  border-color: #38545c;
+}
