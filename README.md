@@ -34,7 +34,7 @@ Przed cięciem sprawdź w LightBurn wymiary w mm, kolejność i symulację przej
 | --- | --- |
 | 30 części | Domyślny. Płaski kanał EF bez wspólnej podstawy. |
 | 52 części | Jedna płyta środkowa, osobne skrzydła i filary. |
-| 55 części | Środek podzielony na cztery części. Otwórz **Podzial.html** lub wybierz **Szablony i generatory → Podział płyty**. |
+| 55 części | Środek podzielony na cztery części. Skrót **Podzial.html** otwiera arkusz 300 × 220 mm. Wybór **Szablony i generatory → Podział płyty** zachowuje bieżący format arkusza. |
 
 Dla makiety 55-częściowej o szerokości 320 mm przy sklejce 3 mm, luzie 0,08 mm, odstępie 3 mm i dozwolonych obrotach wystarcza jeden arkusz 300 × 220 mm. Pole z marginesami wynosi 299,677 × 219,5 mm. Na tym układzie filary L3-2 i P4-2 mieszczą się wewnątrz otworów. Na innych formatach sprawdź listę **Na tym arkuszu**.
 

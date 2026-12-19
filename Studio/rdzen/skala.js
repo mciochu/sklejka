@@ -40,7 +40,7 @@ function scalePanel() {
     '<button class="primary" onclick="applySize()">Zastosuj rozmiar</button><small id="scaleInfo">' +
     (exactScale || p.unit
       ? 'Podgląd bez eksportu. Skaluje też grubość sklejki.'
-      : 'Szerokość × głębokość × wysokość po zamknięciu.') +
+      : (p.parts.some(o=>o.hinge) ? 'Szerokość × głębokość × wysokość po zamknięciu.' : 'Szerokość × głębokość × wysokość.')) +
     '</small></div>'
   )
 }

@@ -79,3 +79,23 @@
   .row { flex-wrap:wrap; }
   .row>label { min-width:52px; }
 }
+
+/* Nazwa części może mieć kilka wierszy. Wymiar zawsze pozostaje w całości. */
+#left #list { grid-template-columns:minmax(0,1fr); }
+#left #list .obj button:last-child {
+  white-space:normal;
+  overflow-wrap:anywhere;
+  gap:8px;
+  padding:6px;
+}
+#left #list em { flex:none; }
+#partname { gap:8px; line-height:1.28; }
+#partname button { flex:none; padding:5px 8px; }
+#partname + .row button, #summary .paneBody button { white-space:normal; overflow-wrap:anywhere; }
+#partname + .row button:first-child { flex:1.6; }
+#summary .paneBody button { text-align:left; padding-inline:8px; }
+@media (max-width:980px) {
+  #partname { flex-wrap:wrap; }
+  #left #list .obj button:last-child { align-items:flex-start; flex-direction:column; gap:3px; }
+  #left #list em { margin-left:0; }
+}
