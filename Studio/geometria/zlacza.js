@@ -51,6 +51,7 @@ function rebuild() {
   let t = p.t,
     eps = 0.0001,
     eq = (a, b) => Math.abs(a - b) < eps
+  frameLinks()
   if (p.auto === false) {
     nietLinks()
     return

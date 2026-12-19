@@ -1,28 +1,50 @@
-# Sklejka Studio
+# Sklejka Studio 1.6
 
 Projektowanie modeli 3D z płaskich części ze sklejki i eksport arkuszy SVG do LightBurn. Program działa lokalnie w przeglądarce.
 
 ## Uruchomienie
 
-1. Pobierz [ZIP z GitHuba](https://github.com/mciochu/sklejka/archive/refs/heads/main.zip) i **rozpakuj całość**.
+1. W folderze programu znajdź **Sklejka.html** oraz katalog **Studio**.
 2. Otwórz **Sklejka.html** w aktualnym Edge, Chrome lub Firefox.
-3. Na pendrive skopiuj razem **Sklejka.html** i cały folder **Studio**. Pozostałe pliki służą do pracy nad kodem.
+3. Na pendrive skopiuj razem **Sklejka.html** i cały folder **Studio**. Opcjonalnie dodaj skrót **Podzial.html** i pliki dokumentacji.
 
 Do pracy z modelem nie potrzeba instalatora, serwera, konta ani połączenia z internetem. Po otwarciu zobaczysz makietę walcowni w Nietulisku Dużym. Przycisk **＋ Nowy** otwiera pusty projekt.
 
 ## Od szkicu do lasera
 
-- Zacznij od **Szkicu**, importu SVG lub obrazu, wbudowanego szablonu albo jednego ze 185 generatorów Boxes.py.
-- Ustaw grubość sklejki, luz montażowy i rzaz. W **Modelu 3D** przesuwaj i obracaj części. W **Panelu 2D** edytuj kontury, otwory i grawer.
-- W **Rozmiarze całego modelu** wybierz oś lub mnożnik. Tryb dopasowania zachowuje grubość materiału. Miniatura proporcjonalna skaluje też grubość.
-- W **Arkuszach** sprawdź komunikaty o błędach, wymiary i wspólne cięcie. Eksportuj SVG. Niebieski oznacza grawer liniowy, czerwony otwory, czarny obrys. Przed cięciem sprawdź w LightBurn wymiary w mm, kolejność i kompensację rzazu. Wykonaj próbkę pasowania.
-- **Zapisz projekt** pobiera edytowalny JSON. Zabierz go na drugi komputer i użyj **Otwórz**. Profil materiału zapisany w przeglądarce przenieś przez eksport i import profilu.
+1. Po lewej rozwiń **Szablony i generatory** albo wybierz **Szkic**. Możesz wczytać SVG lub obraz oraz skorzystać ze 185 generatorów Boxes.py.
+2. Ustaw **Materiał i profil** oraz **Wymiary i skalę**. Dopasowanie zachowuje grubość sklejki. Miniatura proporcjonalna zmienia także grubość i służy do podglądu.
+3. W **Modelu 3D** przesuwaj i obracaj części. W **Panelu 2D** edytuj kontury, otwory i grawer. W prawym panelu znajdziesz połączenia, ażury i zawiasy.
+4. W **Arkuszach** ustaw szerokość, wysokość i odstęp. Sprawdź kontrolę projektu i pole z marginesami dla bieżącego arkusza. Wspólne cięcie daje pierwszeństwo mniejszej liczbie arkuszy. Jeśli lepszy wynik dają osobne obrysy, program pokaże to w podsumowaniu.
+5. Użyj **Zapisz projekt**, aby zachować edytowalny JSON. **Otwórz** wczyta go na drugim komputerze. Profil materiału można przenieść osobno. Dla nowych projektów obowiązuje limit 300 części, 500 otworów i grawerów łącznie na panel oraz 100 mm grubości. Jeśli starszy zapis otwiera się w trybie odzyskiwania, zmniejsz go przed ponownym zapisem.
 
-Makieta Nietuliska jest interpretacją ujęć ruin. Wymiary zabytku są szacunkowe. Aktualny wariant zawiera 30 części, płaski kanał EF i maksymalnie dwie warstwy sklejki. Starsze projekty zachowują własne warianty.
+### Przygotowanie SVG
+
+| Kolor | Operacja |
+| --- | --- |
+| Niebieski | Najpierw wykonaj grawer, w tym numery par. |
+| Czerwony | Tnij od środka. W tej grupie mogą być otwory, wpusty **i obrysy drobnych części**. Część umieszczoną w otworze wytnij przed otaczającym ją otworem. |
+| Czarny | Na końcu wytnij pozostałe obrysy. W podglądzie złote odcinki oznaczają wspólne krawędzie cięte raz. |
+
+Przed cięciem sprawdź w LightBurn wymiary w mm, kolejność i symulację przejazdów. Wyeksportuj próbkę z tymi samymi ustawieniami. Po włączeniu kompensacji w SVG wyłącz ją w LightBurn. Przy wspólnym cięciu SVG pozostaje nominalny. Wspólnych linii nie kompensuj. Kontrola wykrywa m.in. przewężenia pomiędzy przeciwległymi, prawie równoległymi odcinkami. Obejrzyj także ostre narożniki i cienkie wypustki.
+
+## Walcownia w Nietulisku Dużym
+
+| Wariant | Konstrukcja |
+| --- | --- |
+| 30 części | Domyślny. Płaski kanał EF bez wspólnej podstawy. |
+| 52 części | Jedna płyta środkowa, osobne skrzydła i filary. |
+| 55 części | Środek podzielony na cztery części. Otwórz **Podzial.html** lub wybierz **Szablony i generatory → Podział płyty**. |
+
+Dla makiety 55-częściowej o szerokości 320 mm przy sklejce 3 mm, luzie 0,08 mm, odstępie 3 mm i dozwolonych obrotach wystarcza jeden arkusz 300 × 220 mm. Pole z marginesami wynosi 299,677 × 219,5 mm. Na tym układzie filary L3-2 i P4-2 mieszczą się wewnątrz otworów. Na innych formatach sprawdź listę **Na tym arkuszu**.
+
+Dopasuj 62 pary małych oznaczeń. Połączenia 60–60, 61–61 i 62–62 łączą fragmenty podzielonego środka. Polecenie **Kopia do cięcia** dodaje niezależną część zapasową z aktualnym obrysem, czopami i grawerem. Wykonaj ją po ustawieniu skali.
+
+Wymiary zabytku są przybliżone. [Materiały do makiety i źródła programu](ZRODLA.md) obejmują dokumentację kanałów, ujęcia ruin oraz biblioteki wykorzystane przez edytor. Wzmocnienia dotyczą nowych szablonów. Otwarcie wcześniejszego projektu zachowuje jego obrysy.
 
 ## Dla rozwijających program
 
-HTML jest również listą skryptów i stylów. Po edycji wystarczy odświeżyć kartę. [Mapa kodu i wskazówki dla AI](AGENTS.md) pomagają znaleźć miejsce zmiany bez czytania całej aplikacji.
+HTML jest również listą skryptów i stylów. Po edycji wystarczy odświeżyć kartę. [Mapa kodu i wskazówki dla AI](https://github.com/mciochu/sklejka/blob/main/AGENTS.md) pomagają znaleźć miejsce zmiany bez czytania całej aplikacji.
 
 Opcjonalne narzędzia korzystają z Node.js 22 lub nowszego i standardowej biblioteki. Nie trzeba instalować pakietów.
 
@@ -30,7 +52,7 @@ Opcjonalne narzędzia korzystają z Node.js 22 lub nowszego i standardowej bibli
 | --- | --- |
 | `node tools/studio.cjs find millChannel` | Definicja i miejsca użycia funkcji z numerami linii |
 | `node tools/studio.cjs check` | Kontrola plików, składni i testy funkcjonalne |
-| `node tools/studio.cjs build` | Testy, następnie przenośna paczka `dist/Sklejka-Studio.zip` zawierająca sam program |
+| `node tools/studio.cjs build` | Testy i przenośny folder `dist/Sklejka-Studio/`. Kliknij dwukrotnie `Sklejka.html`. |
 
 ## Biblioteka generatorów
 

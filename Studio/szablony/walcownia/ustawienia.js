@@ -70,9 +70,14 @@ function ntSheet() {
       '</svg>'
   )
 }
+function millPresets(){
+  return '<div class="millPresets"><strong>Nietulisko Duże</strong>'+
+    '<button onclick="newDividedMill()">Podział płyty <span>55 części</span></button>'+
+    '<button onclick="newFrame()">Cała płyta środkowa <span>52 części</span></button>'+
+    '<button onclick="nietNew()">Bez podstawy <span>30 części</span></button></div>'
+}
 function nietPanel() {
   return (
-    '<button class="sheetLink" onclick="nietNew()">Nietulisko Duże <span>Ruiny 3D ›</span></button>' +
     (p.niet
       ? `<div id="ntInfo"><small>${
           isFlight()

@@ -16,7 +16,7 @@ function commitSketch({ items, original, noOuter, source, editing, fixed, d, G }
     )
   )
     return
-  if (!editing && p.parts.length >= 300) throw Error('Limit 300 części.')
+  if (!editing && p.parts.length >= projectLimits.parts) throw Error('Limit 300 części.')
   let o = source
     ? structuredClone(source)
     : customPanel(
@@ -64,6 +64,7 @@ function commitSketch({ items, original, noOuter, source, editing, fixed, d, G }
     h.x -= dx
     h.y -= dy
   }
+  if(holes.length>projectLimits.holes) throw Error('Limit 500 otworów i grawerów na część.')
   o.holes = holes
   parseProject(JSON.stringify({ ...p, parts: [o] }))
   push()

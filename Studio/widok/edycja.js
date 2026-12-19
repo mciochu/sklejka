@@ -6,6 +6,7 @@ let sketch = null,
   pan = [0, 0]
 const render = draw
 function spawn(j) {
+  if (!canAddParts()) return
   push()
   let o = part(
     'Panel ' + (p.parts.length + 1),
@@ -140,6 +141,7 @@ function editorForm() {
 function setHole(k, v) {
   if (!Number.isFinite(v) || v > 5000 || v < 0 || (!v && k !== 'x' && k !== 'y')) return
   push()
+  if (q.holes[selectedHole].motifSource) q.holes[selectedHole].motifSource=false
   q.holes[selectedHole][k] = v
   ui()
 }
@@ -152,7 +154,9 @@ function delHole() {
 }
 function copyHole() {
   if (!q || q.locked || !q.holes[selectedHole]) return
+  if (!canAddHoles(q)) return
   let a = structuredClone(q.holes[selectedHole])
+  a.motifSource=false
   push()
   a.x += a.size + 2
   q.holes.push(a)
@@ -170,6 +174,11 @@ function editorPaint(tr, m) {
   let map = flatMap.from
   if (tool2 === 'node' && q.shape === 'Własna')
     for (let [x, y] of q.points || []) dot(map([(x * q.w) / 100, (y * q.h) / 100]), 4, '#e1fff2')
+  if (q.frameCode || q.ntKey) {
+    ctx.strokeStyle = '#633719'
+    ctx.lineWidth = Math.min(1.6, Math.max(.65, S * .14))
+    ctx.stroke(new Path2D(path(millInk(q).concat(features.get(q).numbers || []).map(l => l.map(map)))))
+  }
   for (let [j, a] of q.holes.entries()) {
     let l = new Path2D(path(markPaths(a).map((l) => l.map(map))))
     ctx.strokeStyle = j === selectedHole ? '#fbbb59' : a.engrave ? '#9ccfff' : '#a9ddd1'
@@ -200,7 +209,7 @@ function flatStart(e) {
     return
   }
   if (tool2 !== 'move') {
-    if (!inside([x, y], geom(q)[0])) return
+    if (!inside([x, y], geom(q)[0]) || !canAddHoles(q)) return
     push()
     let d = fmt(Math.min(q.w, q.h) * 0.14)
     q.holes.push({ type: tool2, x, y, size: d, ...(tool2 === 'Prostokąt' ? { height: d * 0.62 } : {}) })
@@ -230,7 +239,7 @@ function flatMove(e) {
   let [x, y] = flatMap.to(e)
   if (drag.node != null)
     q.points[drag.node] = [x / q.w, y / q.h].map((v) => Math.max(0, Math.min(100, v * 100)))
-  else Object.assign(q.holes[selectedHole], { x: fmt(x + drag.dx), y: fmt(y + drag.dy) })
+  else Object.assign(q.holes[selectedHole], { motifSource:false, x: fmt(x + drag.dx), y: fmt(y + drag.dy) })
   draw()
 }
 c.ondblclick = (e) => {
@@ -267,7 +276,7 @@ function polarArray() {
     !Number.isInteger(n) ||
     n < 2 ||
     n > 100 ||
-    q.holes.length + n - 1 > 500 ||
+    q.holes.length + n - 1 > projectLimits.holes ||
     !Number.isFinite(x + y) ||
     Math.hypot(x - h.x, y - h.y) < 0.01
   )
@@ -279,7 +288,7 @@ function polarArray() {
     let t = (2 * Math.PI * j) / n,
       u = Math.cos(t),
       v = Math.sin(t)
-    q.holes.push({ ...structuredClone(h), x: x + a * u - b * v, y: y + a * v + b * u })
+    q.holes.push({ ...structuredClone(h), motifSource:false, x: x + a * u - b * v, y: y + a * v + b * u })
   }
   ui()
 }

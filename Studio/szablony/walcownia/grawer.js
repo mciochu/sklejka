@@ -1,10 +1,14 @@
 const millCache = new WeakMap()
 function millInk(o) {
   const f = features.get(o)
-  if (!f || !o.ntDecor) return []
+  const code = o.frameCode || o.ntKey
+  const survey = o.frameCode ? 3 : o.ntSurvey
+  const decor = o.frameArt || o.ntDecor
+  if (!f || !decor) return []
   const key = JSON.stringify([
     o.w,
     o.h,
+    code, survey, decor, o.frameScale, f.bottom,
     o.points,
     o.holes,
     f.cuts,
@@ -16,18 +20,18 @@ function millInk(o) {
   ])
   let old = millCache.get(o)
   if (old?.key === key) return old.out
-  let k = (p.niet / millMeasure().x) * (p.unit || 1),
+  let k = o.frameCode ? (o.frameScale || 1) * 320 / 680 : (p.niet / millMeasure().x) * (p.unit || 1),
     outer = notch(cutCustom(outline2.base(o), f, p.t), f.cuts),
     out = []
   const holes = [...o.holes.filter((h) => !h.engrave).map(opening), ...f.slots].map((l) => ({
     l,
     m: limits([l])
   }))
-  const { arches = [], eye, broken, face, pier, rail, piers } = o.ntDecor
+  const { arches = [], eye, broken, face, pier, rail, piers } = decor
   let width = o.w / k,
     height = o.h / k
   function stroke(pts) {
-    let a = pts.map(([x, y]) => [x * k, y * k]),
+    let a = pts.map(([x, y]) => [x * k, y * k + (decor.lift || 0)]),
       m = limits([a])
     if (!inside(a[0], outer) || collide(a, outer) || area(a) < 0.001) return
     if (
@@ -39,7 +43,7 @@ function millInk(o) {
       return
     out.push(a)
   }
-  if (o.ntKey === 'EF' && o.ntSurvey === 3) {
+  if (code === 'EF' && survey === 3) {
     // Grawer kamiennych bloków na górnym licu. Powierzchnie pod
     // ścianami są czyste. E i F mają jeden wspólny obrys cięcia.
     const m = width / 2
@@ -62,12 +66,19 @@ function millInk(o) {
         }
       }
     }
+    if(decor.detail){
+      if(decor.measured) measuredStones(m,stroke)
+      else dividerStones(m,stroke)
+      millCache.set(o,{key,out})
+      return out
+    }
     let levels = [0, 7, 14, 21, 30, 39, 48, 57, 64, 74, 82, 90, 98, 106, 114, 121, 128, 134, 139]
     let sizes = [9, 9, 8, 8, 8, 5.1, 5.1, 5.1, 8, 9, 7.2, 6.1, 6.1, 5.1, 5.1, 5.1, 3.8, 2]
     for (let j = 0; j < sizes.length; j++) {
       let w = sizes[j],
         b = levels[j] + 0.45,
         z = levels[j + 1] - 0.38
+      if (o.frameCode && !j) b = 1.2
       if (j % 2 && w > 4) {
         block(-w, b, -0.32, z)
         block(0.32, b, w, z)
@@ -78,7 +89,7 @@ function millInk(o) {
   }
   // Przy obniżonych sklepieniach łęgi są eliptyczne. Ten wzór jest
   // wyłącznie grawerem na licu od strony rozdzielacza.
-  if (o.ntDecor.spill) {
+  if (decor.spill) {
     for (let x of [width / 2 - 30, width / 2 + 30])
       for (let j = 0; j < 21; j++) {
         let a = (Math.PI * (j + 0.055)) / 21,
@@ -122,8 +133,24 @@ function millInk(o) {
       )
     }
   }
+  if(decor.detail)arcadeJambs(arches,stroke,decor.measured)
+  if(decor.detail && code==='W'){
+    for(const [x,z,r] of arches.slice(3)){
+      for(let j=0;j<7;j++){
+        const bottom=.42+j*2.5
+        const xs=j%2?[-r,-r*.36,r*.3,r]:[-r,-r*.6,.35,r*.55,r]
+        for(let i=1;i<xs.length;i++)stroke([[x+xs[i-1]+.23,bottom],[x+xs[i]-.24,bottom+.14],
+          [x+xs[i]-.29,bottom+2.12],[x+xs[i-1]+.34,bottom+2.02]])
+      }
+    }
+  }
   for (let [x, z, r] of arches) {
-    let modern = o.ntSurvey === 2 || o.ntSurvey === 3
+    if(decor.detail){
+      if(decor.measured) firedBricks(x,z,r,stroke)
+      else masonry(x,z,r,3.65,31,false)
+      continue
+    }
+    let modern = survey === 2 || survey === 3
     masonry(x, z, r, modern ? 4.1 : 5.25, modern ? 21 : 17, false)
     for (let sign of [-1, 1]) {
       let a = x + sign * (r + 0.5)
@@ -147,7 +174,7 @@ function millInk(o) {
       ])
     }
   }
-  if (o.ntSurvey >= 2 && o.ntDecor.remnant) {
+  if (survey >= 2 && decor.remnant) {
     for (let j = 0; j < 5; j++) {
       let a = (j + 0.06) * 0.14,
         b = (j + 0.94) * 0.14
@@ -161,8 +188,9 @@ function millInk(o) {
       )
     }
   }
-  if (eye) masonry(...eye, o.ntWall === 22 ? 4.7 : 5.65, 28, true)
-  if (o.ntDecor.remnant)
+  if (eye && decor.detail) masonry(...eye,5.4,38,true)
+  else if (eye) masonry(...eye, o.frameCode || o.ntWall === 22 ? 4.7 : 5.65, 28, true)
+  if (decor.remnant)
     for (let j = 0; j < 13; j++) {
       let a = ((-84 + 10 * j) * Math.PI) / 180,
         b = a + 0.158
@@ -201,7 +229,7 @@ function millInk(o) {
     ])
   }
   // Dekoracyjne spoiny. Nie są dokumentacją układu poszczególnych kamieni.
-  let seed = o.ntKey.charCodeAt(0) * 121 + (o.ntKey.charCodeAt(1) || 0)
+  let seed = code.charCodeAt(0) * 121 + (code.charCodeAt(1) || 0)
   function noise() {
     seed = (1664525 * seed + 1013904223) >>> 0
     return seed / 4294967296
@@ -212,15 +240,15 @@ function millInk(o) {
       Math.hypot(Math.max(0, eye[0] - r, l - eye[0]), Math.max(0, eye[1] - t, b - eye[1])) < eye[2] + 6.5
     )
       return false
-    if (o.ntDecor.remnant && l < 35 && t > 44) return false
+    if (decor.remnant && l < 35 && t > 44) return false
     if (broken && r > 50 && l < 86 && t > 67) return false
     if (
-      arches.some(([x, z, d]) => Math.hypot(Math.max(0, x - r, l - x), Math.max(0, b - z)) < d + 6.6)
+      arches.some(([x, z, d]) => Math.hypot(Math.max(0, x - r, l - x), Math.max(0, b - z)) < d + (decor.detail && b>=z ? 4 : 6.6))
     ) {
       // Częściowo i całkowicie zamurowane pola w podłużnej ścianie.
       if (
-        !(o.ntSurvey >= 2) ||
-        o.ntKey !== 'W' ||
+        (decor.detail && b<17.8) || !(survey >= 2) ||
+        code !== 'W' ||
         !arches.slice(3).some(([x, z, d]) => {
           let h = Math.max(0, t - z),
             w = Math.max(x - l, r - x)
@@ -229,10 +257,20 @@ function millInk(o) {
       )
         return false
     }
-    if (rail && !piers.some(([u, v]) => l >= u && r <= v)) return false
+    if (rail && !o.frameCode && !piers.some(([u, v]) => l >= u && r <= v)) return false
     return true
   }
-  if (pier) {
+  if(decor.measured && !decor.post){
+    measuredMasonry(code,width,height,decor,noise,stroke)
+  } else if(decor.post && decor.cap){
+    const crown=height-decor.cap/k
+    const rows=Math.max(1,Math.round(crown/4.5))
+    for(let j=0;j<rows;j++){
+      const b=j*crown/rows+.25,t=(j+1)*crown/rows-.28
+      stroke([[1.25,b],[width-1.25,b+.06],[width-1.25,t],[1.25,t-.05]])
+    }
+    stroke(rect(.55,crown+.3,width-1.1,height-crown-.85))
+  } else if (pier) {
     for (let y = 0.55; y + 5.4 < height; y += 6)
       stroke([
         [0.4, y],
@@ -242,9 +280,9 @@ function millInk(o) {
       ])
   } else {
     for (let y = 0.65, row = 0; y < height; row++) {
-      let h = (o.ntSurvey >= 2 ? 3.15 : 4) + noise() * 1.8
+      let h = decor.detail ? 2.45 + noise()*1.25 : (survey >= 2 ? 3.15 : 4) + noise() * 1.8
       for (let x = row % 2 ? -4 : 0; x < width; ) {
-        let next = x + (o.ntSurvey >= 2 ? 4.7 : 6) + noise() * 8,
+        let next = x + (decor.detail ? 3.3+noise()*5.4 : (survey >= 2 ? 4.7 : 6) + noise() * 8),
           l = Math.max(0.55, x + 0.35),
           r = Math.min(width - 0.55, next - 0.23),
           t = y + h - 0.58
@@ -268,6 +306,7 @@ function millInk(o) {
 // Lico z tyłu musi wyjść z grawerem po zewnętrznej stronie stosu.
 // Odwracamy wspólnie obrys, gniazda i grawer dopiero przy rozkładzie na arkuszu.
 function millReverse(o) {
+  if (o.frameArt) return !!o.frameArt.reverse
   if (o.ntWall === 22) return !!o.ntDecor.reverse
   return /^(A2|B1|[LP](6|8|10))$/.test(o.ntKey)
 }

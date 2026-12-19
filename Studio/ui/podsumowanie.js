@@ -18,7 +18,9 @@ function live() {
     p.parts.length +
     ' części   •   ' +
     links.length +
-    ' złączy   •   ' +
+    (links.length===1 ? ' złącze' : links.length%10>=2 && links.length%10<=4 &&
+      (links.length%100<12 || links.length%100>14) ? ' złącza' : ' złączy') +
+    '   •   ' +
     fmt(bill.length / 1000) +
     ' m cięcia   •   Arkusze ' +
     total +
@@ -32,8 +34,12 @@ function live() {
       : 'Obrysy sprawdzone') +
     (p.parts.some((a) => a.hidden) ? '   •   Eksport zawiera też ukryte części' : '')
   if (mode === 1) {
+    const onPage=currentLayout.placed.filter(a=>a.num===page)
+    const inner=onPage.filter(a=>a.depth)
+    const footprint=onPage.length&&!currentLayout.bad?sheetExtents(onPage):null
+    const mmUp=n=>fmt(Math.ceil(n*1000-1e-6)/1000)
     $('summary').innerHTML =
-      '<button class="draftEdit" onclick="bundle()">Wszystkie SVG + projekt · ZIP ↓</button><h3>Arkusz ' +
+      '<h3>Arkusz ' +
       (page + 1) +
       ' z ' +
       total +
@@ -43,15 +49,24 @@ function live() {
         btn('SVG ' + (page + 1) + ' ↓', 'output()'),
         btn('→', 'page=Math.min(bill.count-1,page+1);draw()')
       ) +
+      '<button class="draftEdit" onclick="bundle()">Wszystkie SVG i projekt · ZIP ↓</button>' +
       '<div class="stat">' +
       fmt(bill.length / 1000) +
       ' m <small>cięcia</small><br>' +
       fmt((100 * bill.material) / (total * p.bw * p.bh)) +
       '% <small>wykorzystania</small>' +
+      (footprint ? '<br><small>Pole z marginesami</small><br>' +
+        mmUp(footprint.r+p.gap) + ' × ' + mmUp(footprint.t+p.gap) + ' mm' : '') +
       (bill.minutes ? '<br>' + fmt(bill.minutes) + ' min' : '') +
       (bill.cost ? '<br>' + fmt(bill.cost) + ' zł' : '') +
       '</div>' +
-      (p.shared
+      (currentLayout.method?'<small class="nestMethod">'+currentLayout.method+'</small>':'') +
+      (inner.length
+        ? '<div class="gain">Części w otworach · ' + inner.length +
+          '<br>'+cutSequence(true)+'</div>'
+        : '') +
+      (p.shared && !bill.saved ? '<small>Wybrano osobne obrysy. Wspólne cięcie nie dało oszczędności przy tej liczbie arkuszy.</small>' : '') +
+      (p.shared && bill.saved
         ? '<div class="gain">Wspólne cięcie · ' +
           fmt(bill.saved) +
           ' mm mniej<br>' +
@@ -79,14 +94,14 @@ function live() {
             )
             .join('')
         : '<small>Kontury prawidłowe. Sprawdź pasowanie na próbce.</small>') +
-      '<h3>Na tym arkuszu</h3>' +
+      panelGroup('pageList','Na tym arkuszu',
       currentLayout.placed
         .map((a, j) =>
           a.num === page
-            ? row(btn(esc(p.parts[j].name) + (a.rot ? ' ↻' : ''), 'choose(' + j + ',true)', j === i))
+            ? row(btn((a.depth ? 'W otworze · ' : '') + esc(p.parts[j].name) + (a.angle ? ' ↻ ' + a.angle + '°' : ''), 'choose(' + j + ',true)', j === i))
             : ''
         )
-        .join('')
+        .join(''),true,String(onPage.length))
     return
   }
   if (hingePanel && q?.hinge && $('doorInfo')) {

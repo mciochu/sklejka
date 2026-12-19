@@ -1,3 +1,28 @@
+// Pomiar według wszystkich obrysów bez tworzenia wielkiej tablicy punktów.
+function sheetExtents(placed) {
+  let r=0, t=0
+  for(const a of placed)for(const [x,y] of a.poly[0]){
+    r=Math.max(r,x)
+    t=Math.max(t,y)
+  }
+  return {r,t}
+}
+function sheetPanel(j,rings){
+  let o = p.parts[j],
+    markRings = marksOf(o)
+  if ((o.ntKey || o.frameArt) && millReverse(o)) {
+    const flip = (l) => l.map(([u, v]) => [o.w - u, v]).reverse()
+    rings = rings.map(flip)
+    // Cyfry zachowują kierunek czytania także po odwróceniu lica.
+    const numbers = features.get(o).numbers || []
+    markRings = markRings.map(l => {
+      if (!numbers.includes(l)) return flip(l)
+      const u = features.get(o).bottom.find(([x,y]) => x < l[0][0] && l[0][0] < y)
+      return u ? l.map(([x,y]) => [o.w-u[0]-u[1]+x,y]) : flip(l)
+    })
+  }
+  return { j, rings, markRings, ...limits(rings) }
+}
 function layout() {
   rebuild()
   let items = p.parts.map(geom),
@@ -11,6 +36,7 @@ function layout() {
     if (!findings.some((a) => a.j === j && a.msg === msg)) findings.push({ j, msg, fatal })
     if (fatal) bad = true
   }
+  if(projectOverLimit(p)) issue(null, 'Tryb odzyskiwania. Zmniejsz liczbę części, otworów lub grubość przed zapisem.')
   let length = 0,
     material = 0
   let order = items
@@ -23,14 +49,7 @@ function layout() {
           length += Math.hypot(x - u, y - v)
         }
       }
-      let o = p.parts[j],
-        markRings = marksOf(o)
-      if (o.ntKey && millReverse(o)) {
-        const flip = (l) => l.map(([u, v]) => [o.w - u, v]).reverse()
-        rings = rings.map(flip)
-        markRings = markRings.map(flip)
-      }
-      return { j, rings, markRings, ...limits(rings) }
+      return sheetPanel(j,rings)
     })
     .sort((a, b) => Math.max(b.w, b.h) - Math.max(a.w, a.h))
   if (!drag) scanAssembly(items, issue)
@@ -95,6 +114,12 @@ function layout() {
   let cuts = Array.from({ length: count }, (_, n) =>
     p.shared && !bad && !drag ? commonLines(placed.filter((a) => a.num === n)) : { shared: [], saved: 0 }
   )
+  if(!bad && !drag && p.compensate && !p.shared){
+    for(let n=0;n<count;n++){
+      try { cuttingPaths(placed.filter(a=>a.num===n).map(a=>a.poly)) }
+      catch(e){issue(null,'Arkusz '+(n+1)+' · '+e.message)}
+    }
+  }
   let saved = cuts.reduce((v, a) => v + a.saved, 0)
   length = Math.max(0, length - saved)
   page = Math.min(page, count - 1)
@@ -107,7 +132,7 @@ function layout() {
     minutes,
     cost: p.sheetPrice * count + (minutes * p.rate) / 60
   }
-  currentLayout = { cuts, items: placed.map((a) => a.poly), placed, count, bad }
+  currentLayout = { cuts, method: !drag && !bad && order.length ? nestCache?.method : '', items: placed.map((a) => a.poly), placed, count, bad }
   return currentLayout
 }
 function output(n = page) {

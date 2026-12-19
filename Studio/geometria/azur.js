@@ -288,6 +288,7 @@ function miniature(src, k) {
     mul(o, 'x y z w h radius')
     for (let hole of o.holes) mul(hole, 'x y size height')
     if (o.hinge) mul(o.hinge, 'pin gap play')
+    scaleFrameDetails(o,k)
   }
   return d
 }

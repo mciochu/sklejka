@@ -4,6 +4,8 @@ function commonLines(parts) {
     shared = [],
     saved = 0
   for (let obj of parts) {
+    // Obrys części w otworze musi być wycięty przed otworem gospodarza.
+    if (obj.depth) continue
     let loop = obj.poly[0].map((p) => p.map(round5))
     loop.forEach((a, j) => {
       let b = loop[(j + 1) % loop.length],
@@ -112,7 +114,8 @@ function svgShared(w, h, objects, cut) {
     ) +
     render(
       '#ff0000',
-      objects.flatMap((a) => a.poly.slice(1)),
+      objects.slice().sort((a,b)=>(b.depth||0)-(a.depth||0))
+        .flatMap(a=>a.depth ? [...a.poly.slice(1),a.poly[0]] : a.poly.slice(1)),
       true
     ) +
     render('#000000', cut.paths, false) +

@@ -72,7 +72,7 @@ function nest09(order, baseline) {
     X = p.bw - g,
     Y = p.bh - g,
     share = !!p.shared
-  let key = JSON.stringify([X, Y, g, share, p.grain, order.map((a) => [a.j, a.rings[0]])])
+  let key = JSON.stringify([X, Y, g, share, p.grain, order.map((a) => [a.j, a.rings])])
   let choices = []
   for (let a of order) {
     choices[a.j] = (p.grain ? [false] : [false, true]).map((rot) => {
@@ -84,13 +84,13 @@ function nest09(order, baseline) {
   }
   let best = null,
     rank = null
-  function score(plan) {
+  function score(plan, contour = false) {
     let pages = [],
       saved = 0
     for (let a of plan) {
       if (!a || a.x < g - 1e-6 || a.y < g - 1e-6 || a.x + a.w > X + 1e-6 || a.y + a.h > Y + 1e-6) return
       let list = (pages[a.num] ??= []),
-        m = adjacency(a, list, g, share)
+        m = contour ? 0 : adjacency(a, list, g, share)
       if (m < 0) return
       list.push(a)
       saved += m
@@ -183,15 +183,29 @@ function nest09(order, baseline) {
         }
         if (plan.length === order.length) score(plan)
       }
-    nestCache = { key, best }
+    const boxes = best
+    let tried=false
+    // Również przy wspólnym cięciu pierwszeństwo ma mniejsza liczba arkuszy.
+    // Przy remisie zachowujemy wariant z dłuższymi wspólnymi krawędziami.
+    if (!share || !rank || rank.count>1 || !rank.saved) {
+      nestContours(order, X, Y, g, plan => {tried=true;score(plan, true)})
+      if (best !== boxes && !nestVerify(best, order, g)) best = boxes
+    }
+    const method=best!==boxes?'Dopasowanie po obrysach':rank?.saved?'Wspólne krawędzie':
+      tried?'Układ prostokątny po porównaniu obrysów':order.length===1?'Jedna część':'Układ prostokątny'
+    nestCache = { key, best, method }
   }
   if (!best) return null
   let result = []
   for (let a of best) {
     let b = order.find((u) => u.j === a.j),
       map = (l) =>
-        l.map(([u, v]) => (a.rot ? [a.x + v - b.b, a.y + u - b.l] : [a.x + u - b.l, a.y + b.t - v]))
-    result[a.j] = { num: a.num, rot: a.rot, poly: b.rings.map(map), marks: b.markRings.map(map) }
+        l.map(([u, v]) => {
+          const [x,y]=nestPoint(b,a.rot,a.flip,u,v)
+          return [a.x+x,a.y+y]
+        })
+    result[a.j] = { num: a.num, rot: a.rot, angle:(a.rot?90:0)+(a.flip?180:0), depth:a.depth||0,
+      poly: b.rings.map(map), marks: b.markRings.map(map) }
   }
   return result
 }

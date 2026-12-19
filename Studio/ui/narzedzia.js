@@ -1,3 +1,13 @@
+// Stan sekcji przeżywa ponowne rysowanie paneli, bez zapisu w projekcie.
+const openPanels = new Map()
+function panelGroup(key,title,content,initial=false,note=''){
+  if(!content)return ''
+  const open=openPanels.get(key)??initial
+  return '<details class="paneGroup" data-pane="'+key+'"'+(open?' open':'')+
+    ' ontoggle="if(this.isConnected)openPanels.set(this.dataset.pane,this.open)">'+
+    '<summary>'+esc(title)+(note?'<span>'+esc(note)+'</span>':'')+'</summary>'+
+    '<div class="paneBody">'+content+'</div></details>'
+}
 function field(o, key, title, options, min = -3000) {
   let a = o === p ? 'p' : 'q',
     v = o[key]

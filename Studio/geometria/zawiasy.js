@@ -269,6 +269,7 @@ function installDoor(side, add = false) {
   }
   if (!lower || !upper || lower === upper || upper.z - lower.z - p.t < 10)
     return alert('Wybierz dwie różne płyty poziome. Górna musi leżeć nad dolną.')
+  if (!canAddParts([lower,upper].filter(a=>!p.parts.includes(a)).length)) return
   push()
   for (let a of [lower, upper]) {
     if (!p.parts.includes(a)) p.parts.push(a)

@@ -51,14 +51,25 @@ async function build() {
   const out = path.join(root, 'dist')
   fs.mkdirSync(out, { recursive: true })
   if (fs.lstatSync(out).isSymbolicLink()) throw Error('Nie zapisuję przez dowiązanie dist.')
-  const zip = vm.runInNewContext(read('Studio/ciecie/zip.js') + '\npackageFiles', { TextEncoder, Blob })
-  // ZIP tworzony jest tylko z listy aplikacji. Żadne projekty, zdjęcia czy dokumentacja nie trafiają do paczki.
-  const entries = files.map((f) => ['Sklejka-Studio/' + f, read(f)])
-  const result = path.join(out, 'Sklejka-Studio.zip')
-  if (fs.existsSync(result) && fs.lstatSync(result).isSymbolicLink())
-    throw Error('Nie zapisuję przez dowiązanie ZIP.')
-  fs.writeFileSync(result, Buffer.from(await zip(entries).arrayBuffer()))
-  console.log('Gotowe · ' + result + ' · ' + entries.length + ' plików')
+  // Kopiuj tylko pliki z manifestu. Zachowaj projekty użytkownika obok programu.
+  const result = path.join(out, 'Sklejka-Studio')
+  const portable = [...files, 'Podzial.html', 'README.md', 'ZRODLA.md']
+  for (const f of portable) {
+    let dir = result
+    const parts = f.split('/')
+    const name = parts.pop()
+    for (const segment of ['', ...parts]) {
+      dir = path.join(dir, segment)
+      if (!fs.existsSync(dir)) fs.mkdirSync(dir)
+      const info = fs.lstatSync(dir)
+      if (info.isSymbolicLink() || !info.isDirectory()) throw Error('Nieprawidłowy katalog ' + dir)
+    }
+    const target = path.join(dir, name)
+    const info = fs.lstatSync(target, { throwIfNoEntry: false })
+    if (info && (!info.isFile() || info.nlink > 1)) throw Error('Nieprawidłowy plik ' + target)
+    fs.copyFileSync(path.join(root, f), target)
+  }
+  console.log('Gotowe · ' + path.join(result, entry) + ' · ' + portable.length + ' plików')
 }
 const [, , command = 'check', ...args] = process.argv
 if (command === 'find' && args.length) find(args.join(' '))

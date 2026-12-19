@@ -127,7 +127,7 @@ function makeKit(cfg) {
       result.push(...roofs(w, d, h - eave, h + t, t, over))
     } else if (kind === 'lamp') {
       result.slice(0, 4).forEach((o) => {
-        o.holes = ornament(o, cfg.style)
+        o.holes = ornament(o, cfg.style).map(h=>({...h,motifSource:true}))
       })
     }
   }
@@ -213,7 +213,31 @@ function kit(kind) {
   i = 0
   ui()
 }
+// Starsze pliki nie zawierają znacznika motywu. Rozpoznajemy wyłącznie
+// wpisy identyczne z pierwotnym wzorem. Ręczne otwory, napisy i kopie zostają.
+function replaceOrnament(o,style,previous) {
+  const pattern=ornament(o,previous)
+  const keep=o.holes.filter(h=>{
+    if(h.engrave || h.fixed || h.motifSource===false)return true
+    const index=pattern.findIndex(a=>Object.keys(a).every(k=>
+      typeof a[k]==='number'?Math.abs(a[k]-h[k])<1e-6:a[k]===h[k]))
+    if(index<0)return !h.motifSource
+    pattern.splice(index,1)
+    return false
+  })
+  return ornament(o,style).map(h=>({...h,motifSource:true})).concat(keep)
+}
 function updateKit(key, v) {
+  if(key==='style' && p.kind==='lamp'){
+    const changes=p.parts.filter(o=>o.role!=null&&o.role<4&&!o.locked)
+      .map(o=>[o,replaceOrnament(o,v,p.style)])
+    if(changes.some(([,holes])=>holes.length>projectLimits.holes))
+      return alert('Po zmianie motywu przekroczono by limit 500 otworów i grawerów.')
+    p.style=v
+    for(const [o,holes] of changes)o.holes=holes
+    selectedHole=-1
+    return
+  }
   let old = makeKit(p),
     orig = p.t
   p[key] = v
@@ -224,7 +248,7 @@ function updateKit(key, v) {
     if (!a || !b) continue
     let w = b.w * (o.w / a.w),
       h = b.h * (o.h / a.h)
-    if (JSON.stringify(o.holes) === JSON.stringify(a.holes) || (key === 'style' && o.role < 4))
+    if (JSON.stringify(o.holes) === JSON.stringify(a.holes))
       o.holes = b.holes
     else adjustHoles(o, w, h)
     for (let k of ['x', 'y', 'z', 'ry']) o[k] = +(b[k] + (o[k] - a[k])).toFixed(8)

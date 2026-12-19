@@ -131,6 +131,38 @@ function area(a) {
     ) / 2
   )
 }
+// Przeciwległe krawędzie jednego konturu również mogą tworzyć wąski mostek.
+// Wklęsłe końce oraz przekrój w materiale odróżniają szyjkę od otwartego
+// wcięcia, ostrego czubka i swobodnego końca czopa.
+function narrowBridge(loop,limit){
+  const n=loop.length
+  if(n<6)return false
+  const side=Math.sign(loop.reduce((s,[x,y],j)=>{
+    const [u,v]=loop[(j+1)%n]
+    return s+x*v-y*u
+  },0))
+  const reflex=loop.map((pt,j)=>side*orient(loop[(j+n-1)%n],pt,loop[(j+1)%n]) < -1e-6)
+  const edges=[]
+  loop.forEach(([x,y],i)=>{
+    const j=(i+1)%n
+    const [u,v]=loop[j],length=Math.hypot(u-x,v-y)
+    if(length<.1||(!reflex[i]&&!reflex[j]))return
+    edges.push({x,y,u,v,i,j,length,dx:(u-x)/length,dy:(v-y)/length})
+  })
+  for(const a of edges)for(const b of edges){
+    if(b.i<=a.i||b.i===a.j||b.j===a.i||a.dx*b.dx+a.dy*b.dy>-.985)continue
+    const project=(x,y)=>(x-a.x)*a.dx+(y-a.y)*a.dy
+    const lower=Math.max(0,project(b.u,b.v)),upper=Math.min(a.length,project(b.x,b.y))
+    if(upper-lower<.2)continue
+    const t=(lower+upper)/2
+    const x=a.x+t*a.dx,y=a.y+t*a.dy
+    const d=side*((b.x-x)*b.dy-(b.y-y)*b.dx)
+    if(d<=1e-6||d>=limit-1e-6)continue
+    const mid=[x+side*b.dy*d/2,y-side*b.dx*d/2]
+    if(inside(mid,loop))return true
+  }
+  return false
+}
 function geometryCheck(o, rings, issue) {
   let [outer, ...holes] = rings
   for (let l of marksOf(o))
@@ -168,12 +200,15 @@ function geometryCheck(o, rings, issue) {
       else if (Math.min(distanceTo(a, b), distanceTo(b, a)) < threshold - 1e-6) thin = true
     }
   }
+  if (narrowBridge(outer,threshold))
+    issue(o, 'Przewężenie obrysu zostawia mniej niż 3 mm drewna. Poszerz mostek.',
+      !(o.frameCode && !o.frameReinforced && ['B1','V','D','S','P1','L1','P2'].includes(o.frameCode)))
   if (thin)
     issue(o, 'Mniej niż 3 mm drewna między cięciami po uwzględnieniu rzazu. Sprawdź otwory i wpusty.')
 
   if (tilted(o) && !o.glue) issue(o, 'Pochylenie bez automatycznych wpustów', false)
   if (o.cross && !features.get(o).cuts.length) issue(o, 'Brak pasującego nacięcia krzyżowego', false)
-  if (features.get(o).bottom.length === 1) issue(o, 'Tylko jeden czop w podstawie', false)
+  if (features.get(o).bottom.length === 1 && !(o.framePost && o.w <= 17*(o.frameScale||1) && p.parts.some(b=>b.frameDetail))) issue(o, 'Tylko jeden czop w podstawie', false)
 }
 function planeBounds(o, rings) {
   let m = limits(rings),
@@ -184,8 +219,9 @@ function planeBounds(o, rings) {
 // Dla równoległych płyt porównaj rzeczywiste przekroje pomiędzy wierzchołkami.
 function millOverlap(a, b, A, B) {
   const pts = (o, poly) => poly.map(([x, z]) => [local(a, ...raw(o, x, z))[0], z + o.z])
-  let l = pts(a, A),
-    r = pts(b, B)
+  return millProfileOverlap(pts(a,A),pts(b,B))
+}
+function millProfileOverlap(l,r) {
   let heights = [...new Set([...l, ...r].map((v) => v[1]))].sort((a, b) => a - b)
   function runs(shape, z) {
     let hits = []
@@ -275,6 +311,8 @@ function scanAssembly(items, issue) {
           ? planeBounds(a, [rect(0.375 * a.w, 0, 0.25 * a.w, 2 * p.t)])
           : box
       if (ab.every(([u, v], d) => Math.min(v, m[d][1]) - Math.max(u, m[d][0]) > 0.001)) {
+        if (a.frameCode && b.frameCode && (a.frameFloor || b.frameFloor) &&
+            !millPlateContact(a,b,items[j][0],items[k][0])) continue
         if (a.ntKey === 'EF' && a.r === 'Płasko' && !touchesFlatChannel(a, items[j][0], m)) continue
         if (b.ntKey === 'EF' && b.r === 'Płasko' && !touchesFlatChannel(b, items[k][0], ab)) continue
         if (

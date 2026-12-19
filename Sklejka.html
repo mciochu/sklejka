@@ -8,23 +8,22 @@
     <link rel="stylesheet" href="Studio/style/uklad.css" />
     <link rel="stylesheet" href="Studio/style/biblioteka.css" />
     <link rel="stylesheet" href="Studio/style/warsztat.css" />
+    <link rel="stylesheet" href="Studio/style/panele.css" />
   </head>
   <body>
     <header>
       <b>
         ◩ &nbsp; Sklejka
-        <small>STUDIO &nbsp; 1.5 · OFFLINE</small>
+        <small>STUDIO &nbsp; 1.6 · OFFLINE</small>
       </b>
       <button onclick="init(true)">＋ Nowy</button>
+      <label class="file">Otwórz<input hidden type="file" accept=".json" onchange="openFile(this)" /></label>
+      <button onclick="saveProject()">Zapisz projekt</button>
       <button onclick="undo()">↶ Cofnij</button>
       <button onclick="redo()">↷ Ponów</button>
       <input type="file" hidden id="profileIn" accept=".json" onchange="profileInFile(this)" />
       <button onclick="guideOpen()" title="Instrukcja i skróty">?</button>
       <div id="views"></div>
-      <label class="file">
-        Otwórz
-        <input hidden type="file" accept=".json" onchange="openFile(this)" />
-      </label>
       <input
         hidden
         type="file"
@@ -32,7 +31,6 @@
         accept=".svg,.png,.jpg,.jpeg,.webp"
         onchange="loadArt(this)"
       />
-      <button onclick="saveProject()">Zapisz projekt</button>
       <button id="export" onclick="output()">Eksport SVG ↓</button>
     </header>
     <div id="bar"></div>
@@ -127,6 +125,7 @@
     <script src="Studio/ui/podsumowanie.js"></script>
     <script src="Studio/geometria/kontrola.js"></script>
     <script src="Studio/rdzen/skala.js"></script>
+    <script src="Studio/ciecie/kontury-arkusza.js"></script>
     <script src="Studio/ciecie/ukladanie.js"></script>
     <script src="Studio/ciecie/wspolne-krawedzie.js"></script>
     <script src="Studio/ciecie/arkusze.js"></script>
@@ -156,6 +155,7 @@
     <script src="Studio/szkic/import.js"></script>
     <script src="Studio/geometria/montaz.js"></script>
     <script src="Studio/ciecie/zip.js"></script>
+    <script src="Studio/ciecie/kompensacja.js"></script>
     <script src="Studio/ciecie/produkcja.js"></script>
     <script src="Studio/widok/bryla-obj.js"></script>
     <script src="Studio/ui/pomoc.js"></script>
@@ -172,6 +172,11 @@
     <script src="Studio/szablony/walcownia/przelot.js"></script>
     <script src="Studio/szablony/walcownia/plan.js"></script>
     <script src="Studio/szablony/walcownia/instrukcja.js"></script>
+    <script src="Studio/szablony/walcownia/detale.js"></script>
+    <script src="Studio/szablony/walcownia/pomiary.js"></script>
+    <script src="Studio/szablony/walcownia/skala.js"></script>
+    <script src="Studio/szablony/walcownia/podzial.js"></script>
+    <script src="Studio/szablony/walcownia/rama.js"></script>
     <script src="Studio/start.js"></script>
   </body>
 </html>

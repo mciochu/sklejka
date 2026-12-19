@@ -43,21 +43,47 @@ function applyProfile(n) {
   }
 }
 function sample() {
-  let d = p.t + 6
-  alert('Od lewej luz od −0,15 do +0,15 mm co 0,05 mm. Użyj takiej samej kompensacji jak dla projektu.')
-  save(
-    'proba.svg',
-    svg(7 * d + 8, 30, [
-      [
-        rect(1, 1, 7 * d + 6, 28),
-        ...Array.from({ length: 7 }, (_, j) => rect(6 + j * d, 6, p.t + (j - 3) * 0.05, 18))
-      ]
-    ])
-  )
+  const d=p.t+6, w=7*d+8, h=30
+  if(p.unit)return alert('Wyjdź z miniatury przed wykonaniem próbki.')
+  const correction=p.compensate&&!p.shared?kerf():0
+  if(p.t-.15<=correction || correction>=2)return alert('Próbka jest zbyt wąska dla tej grubości lub tego rzazu.')
+  const items=[[rect(1,1,7*d+6,28),
+    ...Array.from({length:7},(_,j)=>rect(6+j*d,6,p.t+(j-3)*.05,18))]]
+  try {
+    const data=correction?compensatedSheet(items,w,h,correction):items
+    alert('Od lewej luz od −0,15 do +0,15 mm co 0,05 mm. '+(correction
+      ? 'Uwzględniono rzaz '+fmt(correction)+' mm. Wyłącz kompensację w LightBurn.'
+      : 'Próbka nominalna. Zastosuj te same ustawienia co przy projekcie.'))
+    save('proba.svg',svg(w,h,data))
+  } catch(e){alert(e.message)}
 }
 
 // files
-function parseProject(text) {
+const projectLimits = Object.freeze({ parts:300, holes:500, thickness:100 })
+function canAddParts(n=1) {
+  if (p.parts.length+n<=projectLimits.parts) return true
+  alert('Limit projektu to 300 części. Usuń część lub utwórz nowy projekt.')
+  return false
+}
+function canAddHoles(o,n=1) {
+  if (o.holes.length+n<=projectLimits.holes) return true
+  alert('Na jednej części może być łącznie 500 otworów i grawerów.')
+  return false
+}
+function projectOverLimit(x) {
+  return x.parts.length>projectLimits.parts || x.t>projectLimits.thickness ||
+    x.parts.some(o=>o.holes.length>projectLimits.holes)
+}
+function projectText(){
+  const text=JSON.stringify(p)
+  try { parseProject(text) }
+  catch {
+    alert('Zapis wstrzymany. Sprawdź wymiary, limit 300 części, 500 otworów z grawerami na panel i grubość do 100 mm. Możesz cofnąć ostatnią zmianę.')
+    return null
+  }
+  return text
+}
+function parseProject(text, recovery=false) {
   let x = JSON.parse(text),
     num = (v, min = -50000, max = 50000) =>
       typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max
@@ -71,8 +97,8 @@ function parseProject(text) {
   }
   check(
     Array.isArray(x.parts) &&
-      x.parts.length <= 300 &&
-      num(x.t, 0.1, 100) &&
+      x.parts.length <= (recovery ? 600 : projectLimits.parts) &&
+      num(x.t, 0.1, recovery ? 5000 : projectLimits.thickness) &&
       num(x.n, 2) &&
       num(x.bh, 10) &&
       num(x.bw, 10) &&
@@ -113,7 +139,7 @@ function parseProject(text) {
         ['rx', 'ry', 'rz'].every((k) => num(a[k] ?? 0)) &&
         [0, 90, 180, 270, 'Płasko'].includes(a.r) &&
         Array.isArray(a.holes) &&
-        a.holes.length <= 500
+        a.holes.length <= (recovery ? 2000 : projectLimits.holes)
     )
     if (a.bxCuts)
       check(
@@ -228,7 +254,11 @@ async function openFile(el) {
   if (!file) return
   let old = p
   try {
-    let x = parseProject(await file.text())
+    let x = parseProject(await file.text(),true)
+    if (projectOverLimit(x) && !confirm('Otworzyć do odzyskania? Przed ponownym zapisem zmniejsz projekt do 300 części, 500 otworów i grawerów na panel oraz 100 mm grubości. Oryginał pozostanie bez zmian.')) {
+      el.value=''
+      return
+    }
     push()
     restore(x)
   } catch {

@@ -215,6 +215,8 @@ function applySize(quick) {
     axis = quick ? 'm' : scaleAxis
   let idx = 'xyz'.indexOf(axis),
     k = axis === 'm' ? val : axis === 'p' ? val / 100 : val / dims[idx]
+  const frame=src.parts.some(o=>o.frameCode==='base'&&o.frameFloor)
+  if(frame && !exactScale && !src.unit && idx===2)k=(val-src.t)/(dims[2]-src.t)
   let target = dims.map((n) => n * k)
   if (!Number.isFinite(k) || k <= 0 || Math.max(...target) > 5000 || k > 100)
     return alert('Podaj dodatni wymiar. Maksymalny gabaryt to 5000 mm.')
@@ -225,6 +227,11 @@ function applySize(quick) {
     for (let pass = 0; pass < 12; pass++) {
       if (exactScale || src.unit) {
         p = miniature(src, k)
+        rebuild()
+        break
+      }
+      if(frame){
+        p=resizeFrame(src,k)
         rebuild()
         break
       }

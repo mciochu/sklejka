@@ -1,6 +1,6 @@
 function renderProjectPanel(sheet, f) {
   let presets =
-    '<h3 style="display:flex;align-items:center;justify-content:space-between">Szablony <button style="font-size:11px;padding:4px 6px" onclick="download14(\'examples\',\'Projekty-3mm.zip\')">Przykłady ↓</button></h3><div id="presets">' +
+    '<div id="presets">' +
     Object.entries(titles)
       .filter(([k]) => k !== 'free')
       .map(
@@ -33,9 +33,6 @@ function renderProjectPanel(sheet, f) {
           : '')
       : ''
   let parts =
-    '<h3>Części · ' +
-    p.parts.length +
-    '</h3>' +
     (p.parts.length > 6
       ? '<input id="queryParts" type="search" placeholder="Szukaj części…" oninput="searchParts(this.value)">'
       : '') +
@@ -66,8 +63,8 @@ function renderProjectPanel(sheet, f) {
       .join('') +
     '</div>'
   let material =
-    '<h3>Materiał · mm</h3>' +
     row(f('t', 'Grubość', 0.1), f('g', 'Luz', -0.5), f('n', 'Ząbek', 2)) +
+    (p.parts.some(o=>o.frameCode) ? '<small>Płyty walcowni są przygotowane na sklejkę 3 mm. Wymiary zmienisz w sekcji „Wymiary i skala”.</small>' : '') +
     row(f('kerf', 'Rzaz', 0), f('power', 'Moc · %', 0)) +
     '<small>Luz dotyczy wpustów i nacięć. Kompensację wybierz w Arkuszach.</small>' +
     row(btn('Próbka', 'sample()'), btn('Zapisz profil', 'profileSave()')) +
@@ -78,7 +75,6 @@ function renderProjectPanel(sheet, f) {
       .join('') +
     '</select>'
   let sheetFields =
-    '<h3>Arkusz · mm</h3>' +
     row(f('bw', 'Szer.', 10), f('bh', 'Wys.', 10), f('gap', 'Odstęp', 1)) +
     row(btn('Dopasuj do największej części', 'fitSheet()')) +
     tick('Wspólne cięcie', p.shared, "edit(p,'shared',this.checked)") +
@@ -91,13 +87,22 @@ function renderProjectPanel(sheet, f) {
         '</small>'
       : '') +
     (p.shared
-      ? '<small>Złote odcinki są cięte raz. Odstęp nie dotyczy wspólnych krawędzi. W LightBurn wyłącz kompensację rzazu na czarnych liniach.</small>'
+      ? '<small>Najpierw ograniczamy liczbę arkuszy. Złote odcinki są cięte raz, bez odstępu. SVG bez kompensacji rzazu.</small>'
       : '') +
     tick('Zachowaj kierunek słojów', p.grain, "edit(p,'grain',this.checked)")
   let notes11 =
-    '<h3>Montaż</h3><small>' +
+    '<small>' +
     esc(
-      millFlat()
+      p.parts.some(a=>a.frameDetail)
+        ? (p.parts.some(a=>a.frameDivided)
+            ? 'Na płaskim stole połącz dziedzińce 60–60 i dołóż wloty 61–61 oraz 62–62. Wkładaj zaczepy od góry. '
+            : '') +
+          'Pola 36 i 37 połącz na płasko. Dopasuj ściany i filary według numerów 1–34 oraz 38–59. Przyklej filary w gniazdach. Kanał 35 ułóż grawerem do góry, krótkim końcem do C.'
+        : p.parts.some(a=>a.frameCode==='west')
+        ? 'Połącz pola 36 i 37 z podstawą na płasko. Wsuń ściany według par 1–34. Przyklej EF (35) grawerem do góry, krótkim końcem do C. Niebieskie ścieżki graweruj przed cięciem.'
+        : p.parts.some(a=>a.frameCode)
+        ? 'Rama 320 mm • Graweruj niebieskie linie przed cięciem. Połącz identyczne numery 1–34. EF (35) przyklej numerem do dołu, długim końcem w stronę szczytów A i R.'
+        : millFlat()
         ? 'Połóż EF grawerem do góry. Dopasuj wycięcia u dołu W i V do jego ramion. Między ściany wstaw C i D. Szczegóły w „Montaż i źródła”.'
         : isFlight()
         ? 'Złóż E i F na krzyż. Wsuń C, D i E między W oraz V. Dołóż rzędy filarów, a na końcu trzy szczyty. Szczegóły w „Montaż i źródła”.'
@@ -114,18 +119,21 @@ function renderProjectPanel(sheet, f) {
     ' × ' +
     fmt(p.bh) +
     ' →</span></button>'
-  left.innerHTML = sheet
-    ? sheetFields + material + parts + notes11
-    : presets +
-      nietPanel() +
-      bxLaunch() +
-      scalePanel() +
-      shortcut +
-      (p.parts.length
-        ? row(btn('Model 3D · OBJ ↓', 'saveModel()'), btn('Widok PNG ↓', 'saveView()'))
-        : '') +
-      parts +
-      bodyFields +
-      material +
-      notes11
+  const catalog=presets+millPresets()+bxLaunch()+
+    btn('Pobierz przykłady', "download14('examples','Projekty-3mm.zip')")
+  const stock=panelGroup(sheet?'cutStock':'stock','Materiał i profil',material,sheet,fmt(p.t)+' mm')
+  const assembly=panelGroup('assembly','Montaż i widoki',notes11+nietPanel())
+  const label=p.parts.some(o=>o.frameDivided)?'Walcownia · podział':
+    p.niet||p.parts.some(o=>o.frameCode)?'Nietulisko Duże':p.bx?.name||titles[p.kind]||'Projekt'
+  const title='<div class="projectLabel"><span>'+(sheet?'Przygotowanie cięcia':'Projekt')+
+    '</span><strong>'+esc(label)+'</strong></div>'
+  const list=panelGroup('parts','Części',parts,true,String(p.parts.length))
+  left.innerHTML=title+(sheet
+    ? panelGroup('sheet','Arkusz',sheetFields,true,'mm')+stock+
+      panelGroup('allParts','Wszystkie części',parts,false,String(p.parts.length))+assembly
+    : panelGroup('catalog','Szablony i generatory',catalog,!p.parts.length)+
+      (p.parts.length ? panelGroup('size','Wymiary i skala',bodyFields+scalePanel(),mode===0,'mm')+shortcut : '')+
+      list+stock+assembly+
+      (p.parts.length?panelGroup('modelExport','Eksport modelu',
+        row(btn('Model OBJ', 'saveModel()'), btn('Widok PNG', 'saveView()'))):''))
 }

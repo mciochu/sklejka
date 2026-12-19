@@ -56,8 +56,18 @@ function lockPair(j) {
 function moveGroup(o, k, d) {
   for (let b of mates(o)) if (o !== b) b[k] += d
 }
+function acceptsFrameThickness(value) {
+  if (!p.parts.some(o=>o.frameCode) || Math.abs(value-3*(p.unit||1))<1e-6) return true
+  alert('Wpusty walcowni są zaprojektowane dla sklejki 3 mm. Zmień rozmiar przez „Wymiary i skala”.')
+  return false
+}
 function edit(o, key, v) {
+  if (o===p && key==='t' && !acceptsFrameThickness(v)) return ui()
   if (typeof v === 'number' && !Number.isFinite(v)) return
+  if (o===p && key==='t' && (v<.1 || v>projectLimits.thickness)) {
+    alert('Podaj grubość od 0,1 do 100 mm.')
+    return ui()
+  }
   if (key === 'power') v = Math.min(100, v)
   if (key === 'kerf') v = Math.min(2, v)
   if (key === 'passes') v = Math.max(1, Math.round(v))
@@ -122,7 +132,8 @@ function removePart() {
   ui()
 }
 function add(copy = true) {
-  if (!q) return
+  if (!q || !canAddParts()) return
+  if (q.frameCode) return duplicateFramePanel(q)
   push()
   resetView()
   let o = structuredClone(q)
@@ -155,6 +166,7 @@ function add(copy = true) {
 function roof() {
   if (!q || q.shape !== 'Domek' || tilted(q) || bearing(q) % 180 !== 0)
     return alert('Wybierz ścianę typu Szczyt skierowaną do przodu lub do tyłu.')
+  if (!canAddParts(2)) return
   push()
   resetView()
   let a = q

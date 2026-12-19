@@ -26,7 +26,7 @@ function ui() {
       ' × ' +
       fmt(p.bh) +
       ' mm &nbsp; · &nbsp; ' +
-      (p.shared ? 'Wspólne cięcie' : 'Osobne obrysy')
+      (p.shared ? 'Optymalizacja wspólnych krawędzi' : 'Osobne obrysy')
     : tools11()
   let filter = $('queryParts')?.value
   if (filter && q && !bxNorm(q.name).includes(bxNorm(filter))) filter = ''

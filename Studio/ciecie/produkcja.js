@@ -1,7 +1,8 @@
 const projectName = () =>
   p.niet ? 'Nietulisko-Duze' : p.bx?.name?.replace(/[^a-zA-Z0-9_-]/g, '') || p.kind
 function saveProject() {
-  save('Sklejka-' + projectName() + '.json', JSON.stringify(p))
+  const text=projectText()
+  if(text) save('Sklejka-' + projectName() + '.json', text)
 }
 function fitSheet() {
   let gap = 2 * p.gap,
@@ -63,16 +64,16 @@ function sheetSVG(info, n) {
   let objects = info.placed.filter((a) => a.num === n),
     cut = info.cuts[n]
   if (cut?.paths) return svgShared(p.bw, p.bh, objects, cut)
-  let data = objects.map((a) => a.poly)
-  if (p.compensate && !p.shared && kerf()) {
-    if (p.gap <= kerf()) throw Error('Zwiększ odstęp między częściami powyżej szerokości rzazu.')
-    data = data.map((poly) => poly.map((l, i) => offsetLoop(l, ((i ? -1 : 1) * kerf()) / 2)))
-  }
+  // Najpierw części w otworach, dopiero potem otaczające je wycięcia.
+  const nested = objects.filter(a => a.depth).length
+  if (nested) objects.sort((a,b) => (b.depth || 0) - (a.depth || 0))
+  const data = cuttingPaths(objects.map(a=>a.poly))
   return svg(
     p.bw,
     p.bh,
     data,
-    objects.flatMap((a) => a.marks)
+    objects.flatMap((a) => a.marks),
+    nested
   )
 }
 function exportJob(all, n = page) {
@@ -85,7 +86,7 @@ function exportJob(all, n = page) {
     return
   }
   let message = findings.map((f) => (p.parts[f.j]?.name || 'Projekt') + ' · ' + f.msg)
-  if (p.shared)
+  if (p.shared && bill.saved)
     message.push(
       'Wspólne krawędzie są cięte raz. W LightBurn wyłącz kompensację. Na styku części występuje ubytek materiału.'
     )
@@ -96,6 +97,8 @@ function exportJob(all, n = page) {
     file = (j) => name + '-' + (j + 1) + '-z-' + info.count + '.svg'
   try {
     if (!all) return save(file(n), sheetSVG(info, n))
+    const text=projectText()
+    if (!text) return
     let entries = Array.from({ length: info.count }, (_, j) => [file(j), sheetSVG(info, j)])
     let rows = ['Arkusz;Nr;Część;Szer. mm;Wys. mm;Obrót na arkuszu;X mm;Y mm']
     info.placed.forEach((v, j) => {
@@ -111,14 +114,14 @@ function exportJob(all, n = page) {
           '"' + title + '"',
           fmt(m.w),
           fmt(m.h),
-          v.rot ? 90 : 0,
+          v.angle ?? (v.rot ? 90 : 0),
           fmt(m.l),
           fmt(m.b)
         ].join(';')
       )
     })
     entries.push(
-      ['projekt.json', JSON.stringify(p)],
+      ['projekt.json', text],
       ['czesci.csv', '\uFEFF' + rows.join('\r\n')],
       [
         'LightBurn.txt',
@@ -133,9 +136,10 @@ function exportJob(all, n = page) {
             ' × ' +
             fmt(p.bh) +
             ' mm',
-          'Niebieski – grawer liniowy, następnie czerwony – otwory, na końcu czarny – obrysy. Jednostki mm.',
+          cutSequence(info.placed.some(a=>a.depth)) + ' Jednostki mm.',
+          ...info.placed.flatMap((a,j)=>a.depth?['Arkusz '+(a.num+1)+' · część w otworze · '+p.parts[j].name]:[]),
           p.shared
-            ? 'Wspólne cięcie. Bez kompensacji.'
+            ? (bill.saved ? 'Wspólne cięcie. Bez kompensacji.' : 'Osobne obrysy. SVG nominalny, bez kompensacji.')
             : p.compensate
             ? 'Uwzględniono rzaz. Wyłącz kompensację w LightBurn.'
             : 'Geometria nominalna. Kompensację ustaw w LightBurn.',
@@ -221,6 +225,7 @@ function setProfile(v) {
   }
   if (!next.t || next.kerf > 2 || next.power > 100 || next.passes < 1)
     throw Error('Sprawdź parametry materiału.')
+  if (!acceptsFrameThickness(next.t)) return ui()
   parseProject(JSON.stringify({ ...p, ...next }))
   if (p.unit || (p.bx && p.t !== next.t) || (p.survey16 && p.t !== next.t))
     return alert('Najpierw ustaw grubość w generatorze i wyłącz miniaturę.')

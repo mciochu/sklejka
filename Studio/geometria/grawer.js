@@ -3,10 +3,12 @@ function toggleMark() {
   push()
   let v = q.holes[selectedHole]
   v.engrave = !v.engrave
+  v.motifSource=false
   ui()
 }
 function inscription() {
   if (!q || q.locked) return
+  if (!canAddHoles(q)) return
   let value = prompt('Napis do grawerowania (do 40 znaków)', 'LAS')
   if (!value?.trim()) return
   let canvas = document.createElement('canvas'),
@@ -49,6 +51,7 @@ function markPaths(a) {
 }
 function marksOf(o) {
   let a = o.holes.filter((h) => h.engrave).flatMap(markPaths)
+  if (o.frameCode) return a.concat(millInk(o), features.get(o)?.numbers || [])
   return o.ntKey ? a.concat(millInk(o)) : a
 }
 function arrayHole() {
@@ -66,18 +69,19 @@ function arrayHole() {
     !(gap >= 0)
   )
     return alert('Podaj dwie dodatnie liczby całkowite i odstęp. Maksymalnie 100 elementów.')
+  if (!canAddHoles(q,rows*cols-1)) return
   push()
   for (let n = 0; n < rows; n++)
     for (let m = 0; m < cols; m++)
       if (n || m)
         q.holes.push({
-          ...structuredClone(a),
+          ...structuredClone(a), motifSource:false,
           x: a.x + m * (a.size + gap),
           y: a.y + n * ((a.height || a.size) + gap)
         })
   ui()
 }
-function svg(w, h, items, marks = []) {
+function svg(w, h, items, marks = [], nested = 0) {
   let group = (color, paths) =>
     '<g stroke="' + color + '">' + paths.map((l) => '<path d="' + path([l]) + '"/>').join('') + '</g>'
   return (
@@ -93,11 +97,11 @@ function svg(w, h, items, marks = []) {
     group('#0000ff', marks) +
     group(
       '#ff0000',
-      items.flatMap((a) => a.slice(1))
+      items.flatMap((a, j) => j < nested ? [...a.slice(1), a[0]] : a.slice(1))
     ) +
     group(
       '#000000',
-      items.map((a) => a[0])
+      items.slice(nested).map((a) => a[0])
     ) +
     '</svg>'
   )

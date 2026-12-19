@@ -32,6 +32,8 @@ function raster(faces) {
   owners = new Int32Array(W * H).fill(-1)
   relations = []
   let pack = (r, g, b) => ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0
+  const courtyard=studio && !spread && !solo && !xray && !drag && pitch>.04 && slice===100 &&
+    p.parts.find(o=>o.frameSurvey===2 && o.frameFloor && !o.hidden)
   for (let [loops, j, col] of faces) {
     if ((solo && j !== i) || p.parts[j].hidden) continue
     let edges = [],
@@ -72,6 +74,13 @@ function raster(faces) {
         : o.r === 90
         ? [219, 185, 143]
         : [154, 116, 82]
+      if(courtyard && edge && o.frameArt && o.frameCode!=='EF'){
+        const [[x,y,z],[u,v,d]]=loops[0]
+        const rise=(d-z)*Math.sin(pitch)-(v-y)*Math.cos(pitch)
+        const size=Math.hypot(u-x,v-y,d-z)
+        const flat=Math.max(0,1-Math.abs(rise)/(size||1))
+        rgb=[98+Math.round(35*flat),62+Math.round(28*flat),37+Math.round(18*flat)]
+      }
     }
     if (xray && j !== i) rgb = edge ? [56, 67, 81] : [79, 90, 103]
     let color = pack(...rgb)
@@ -181,6 +190,7 @@ function raster(faces) {
         a.length = 0
       }
     }
+  if(courtyard)courtyardShadow(faces,buf,courtyard.z+p.t,pack(243,218,182))
   ctx.putImageData(img, 0, 0)
   let report = $('report')
   if (report)
@@ -228,4 +238,56 @@ function handleAt(e) {
       r = x * d[0] + y * d[1]
     return r > 10 && r < 118 && Math.abs(x * d[1] - y * d[0]) < 13
   })
+}
+
+// Ortograficzny rzut wszystkich lic i krawędzi na górną stronę dziedzińców.
+// Parzystość przecięć zachowuje światło okien i łuków. Bufor jest tylko do podglądu.
+function courtyardShadow(faces,buf,ground,wood){
+  const mask=new Uint8Array(W*H)
+  const c=Math.cos(pitch),s=Math.sin(pitch),a=Math.cos(yaw),b=Math.sin(yaw)
+  const dx=.86*a+.61*b,dy=.86*b-.61*a
+  const originX=W/2+pan[0]-S*view[0],originY=H/2+pan[1]-S*(view[1]+ground*c)
+  const floors=p.parts.map(o=>o.frameFloor&&Math.abs(o.z+p.t-ground)<.001)
+  for(const [loops,id] of faces){
+    const part=p.parts[id]
+    if(part.hidden||!part.frameCode||floors[id])continue
+    let low=H,high=0
+    const edges=[]
+    for(const l of loops){
+      const xy=l.map(([x,v,d])=>{
+        const h=Math.max(0,d*s-v*c-ground)
+        return [originX+S*(x+h*dx),originY+S*s*(v*s+d*c-h*dy)]
+      })
+      for(let j=0;j<xy.length;j++){
+        let [x,y]=xy[j],[u,v]=xy[(j+1)%xy.length]
+        if(v<y){[x,u]=[u,x];[y,v]=[v,y]}
+        if(v-y<1e-6)continue
+        low=Math.min(low,y)
+        high=Math.max(high,v)
+        edges.push([x,y,v,(u-x)/(v-y)])
+      }
+    }
+    for(let y=Math.max(0,Math.ceil(low-.5));y<Math.min(H,high-.5);y++){
+      const row=[]
+      for(const [x,bottom,top,slope] of edges)if(bottom<=y+.5&&top>y+.5)row.push(x+(y+.5-bottom)*slope)
+      row.sort((a,b)=>a-b)
+      for(let j=1;j<row.length;j+=2){
+        const left=Math.max(0,Math.ceil(row[j-1]-.5)),right=Math.min(W,Math.ceil(row[j]-.5))
+        if(right>left)mask.fill(1,y*W+left,y*W+right)
+      }
+    }
+  }
+  const tone=Array.from({length:13},(_,n)=>{
+    const channel=(v,d)=>Math.round(v-n*d/12)
+    return (0xff000000|(channel(182,34)<<16)|(channel(218,56)<<8)|channel(243,63))>>>0
+  })
+  const r=Math.max(1,Math.min(4,Math.round(S*.24))),offset=W*r
+  for(let n=0;n<mask.length;n++){
+    if(buf[n]!==wood||!floors[owners[n]])continue
+    const p0=n%W
+    if(p0<r||p0>=W-r||n<offset||n>=mask.length-offset){buf[n]=tone[12*mask[n]];continue}
+    const shade=mask[n]*4+mask[n-1]+mask[n+1]+mask[n-W]+mask[n+W]+
+      mask[n-offset-r]+mask[n-offset+r]+mask[n+offset-r]+mask[n+offset+r]
+    if(shade)buf[n]=tone[shade]
+  }
 }

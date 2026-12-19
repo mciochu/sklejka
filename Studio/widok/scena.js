@@ -118,21 +118,38 @@ function draw() {
   S = view.scale * zoom
   if (!studio) grid()
   raster(faces)
-  if (!mode && !spread && slice === 100) {
+  if (!mode && slice === 100 && (!spread || p.parts.some(a=>a.frameCode))) {
     ctx.save()
     ctx.strokeStyle = 'rgba(87,43,17,.64)'
     ctx.lineWidth = Math.min(1.4, Math.max(0.45, S * 0.22))
     ctx.beginPath()
     for (let [j, o] of p.parts.entries())
-      if ((o.ntKey || o.holes.some((h) => h.engrave)) && !o.hidden && (!solo || j === i)) {
+      if ((o.ntKey || o.frameCode || o.holes.some((h) => h.engrave)) && !o.hidden && (!solo || j === i)) {
         let side = o.r === 'Płasko' || Math.cos(yaw + ((o.r + o.rz) * Math.PI) / 180) > 0 ? p.t : 0
+        const mid = xyz(o, o.w / 2, o.h / 2, p.t / 2)
+        const shift = mid.map((v,k) => spread / 100 * (v - [p.w/2,p.d/2,p.h/2][k]))
         for (let l of marksOf(o)) {
-          let v = l.map(([u, z]) => projectPoint(showXYZ(o, u, z, side)))
+          let v = l.map(([u, z]) => projectPoint(showXYZ(o, u, z, side).map((v,k)=>v+shift[k])))
           v.forEach(([x, y], n) => {
             let [a, b] = v[(n + 1) % v.length],
               u = Math.floor((x + a) / 2),
               z = Math.floor((y + b) / 2)
-            if (u >= 0 && u < W && owners[z * W + u] === j) {
+            // Przy powiększeniu jedna spoina może przechodzić za wąski filar.
+            // Przycinamy ją w buforze widocznych części, także przy brzegu kadru.
+            if ((o.frameArt?.measured || o.frameFloor) && Math.max(Math.abs(x-a),Math.abs(y-b))>2) {
+              const steps=Math.ceil(Math.max(Math.abs(x-a),Math.abs(y-b)))
+              let first=-1
+              for(let h=0;h<=steps;h++){
+                const t=(h+.5)/steps,px=Math.floor(x+(a-x)*t),py=Math.floor(y+(b-y)*t)
+                const visible=h<steps && px>=0 && px<W && py>=0 && py<H && owners[py*W+px]===j
+                if(visible && first<0) first=h
+                if(!visible && first>=0){
+                  ctx.moveTo(x+(a-x)*first/steps,y+(b-y)*first/steps)
+                  ctx.lineTo(x+(a-x)*h/steps,y+(b-y)*h/steps)
+                  first=-1
+                }
+              }
+            } else if (u >= 0 && u < W && z>=0 && z<H && owners[z * W + u] === j) {
               ctx.moveTo(x, y)
               ctx.lineTo(a, b)
             }

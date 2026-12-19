@@ -131,6 +131,7 @@ function attachAt(where) {
   ui()
 }
 function placeBase() {
+  if (!canAddParts()) return
   if (
     !q ||
     tilted(q) ||
