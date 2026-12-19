@@ -1,4 +1,4 @@
-# Sklejka Studio 1.6
+# Sklejka Studio 1.7
 
 Projektowanie modeli 3D z płaskich części ze sklejki i eksport arkuszy SVG do LightBurn. Program działa lokalnie w przeglądarce.
 
@@ -34,11 +34,15 @@ Przed cięciem sprawdź w LightBurn wymiary w mm, kolejność i symulację przej
 | --- | --- |
 | 30 części | Domyślny. Płaski kanał EF bez wspólnej podstawy. |
 | 52 części | Jedna płyta środkowa, osobne skrzydła i filary. |
-| 55 części | Środek podzielony na cztery części. Skrót **Podzial.html** otwiera arkusz 300 × 220 mm. Wybór **Szablony i generatory → Podział płyty** zachowuje bieżący format arkusza. |
+| 55 części | Sześć płyt połączonych przy brzegach kanałów. Skrót **Podzial.html** otwiera arkusz 300 × 220 mm. Wybór **Szablony i generatory → Podział płyty** zachowuje bieżący format arkusza. |
 
-Dla makiety 55-częściowej o szerokości 320 mm przy sklejce 3 mm, luzie 0,08 mm, odstępie 3 mm i dozwolonych obrotach wystarcza jeden arkusz 300 × 220 mm. Pole z marginesami wynosi 299,677 × 219,5 mm. Na tym układzie filary L3-2 i P4-2 mieszczą się wewnątrz otworów. Na innych formatach sprawdź listę **Na tym arkuszu**.
+Dla makiety 55-częściowej o szerokości 320 mm przy sklejce 3 mm, luzie 0,08 mm, odstępie 3 mm i dozwolonych obrotach wystarcza jeden arkusz 300 × 220 mm. Pole z marginesami wynosi 298,471 × 219,85 mm. Na tym układzie filary P1-4 i L2-5 mieszczą się wewnątrz otworów. Na innych formatach sprawdź listę **Na tym arkuszu**.
 
-Dopasuj 62 pary małych oznaczeń. Połączenia 60–60, 61–61 i 62–62 łączą fragmenty podzielonego środka. Polecenie **Kopia do cięcia** dodaje niezależną część zapasową z aktualnym obrysem, czopami i grawerem. Wykonaj ją po ustawieniu skali.
+W wersji 1.7 dwa wykopy tworzą krawędzie sąsiednich płyt. Na złożonej podstawie łączna długość styków spadła z 510,05 do 235,46 mm. Zmieniły się kontury wszystkich sześciu płyt. Nie mieszaj elementów podstawy z różnych wersji. Stare projekty JSON zachowują poprzednie obrysy i położenie numerów.
+
+Dopasuj 62 pary małych oznaczeń. Na płaskim stole połącz środek na uskoku 60–60, następnie wloty 61–61 i 62–62. Opuść skrzydła 36 i 37 pionowo, dopasowując oba naroża każdego skrzydła jednocześnie. Przed klejeniem sprawdź pozycję murów W i V oraz ciągłość kanałów. Krótkie styki służą do ustalenia pozycji. Sklej brzegi płyt przed podnoszeniem makiety.
+
+Polecenie **Kopia do cięcia** dodaje niezależną część zapasową z aktualnym obrysem, czopami i grawerem. Wykonaj ją po ustawieniu skali.
 
 Wymiary zabytku są przybliżone. [Materiały do makiety i źródła programu](ZRODLA.md) obejmują dokumentację kanałów, ujęcia ruin oraz biblioteki wykorzystane przez edytor. Wzmocnienia dotyczą nowych szablonów. Otwarcie wcześniejszego projektu zachowuje jego obrysy.
 

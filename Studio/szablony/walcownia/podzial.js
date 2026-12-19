@@ -1,3 +1,103 @@
+// Wariant 55 części od wersji 1.7. Wymiary w mm dla makiety 320 mm.
+// Każda linia biegnie od obwodu do koryta. Po obu stronach wycięcia
+// pozostaje ten sam profil. Nie prowadzimy drugiego cięcia przez pustkę.
+const millBanks = {
+  SW: [[75,43],[75,48.95],[71.4,48.25],[71.4,53.35],[86.2,53.35],[88.9,55.55]],
+  NW: [[79,112],[79,107.15],[75.4,107.85],[75.4,102.25],[86.05,102.25],[89.2,99.1]],
+  SE: [[247,43],[247,49.05],[250.6,48.35],[250.6,53.8],[242.45,53.8],[240.65,55.6]],
+  NE: [[245,112],[245,104.85],[248.6,105.55],[248.6,99.9],[222.7,99.9],
+    [223.45,96.06],[199.45,96.06]],
+  court: [[122.8,0],[122.8,23.9],[126.25,23.15],[126.25,47.55]],
+  W: [[141,107.8],[135.55,107.8],[135.55,105.35],[134.3,104.1],[126.25,104.1]],
+  V: [[183,81.55],[190.55,81.55]]
+}
+
+// Położenie małych numerów par. Przy wlocie trafiają pod podstawy murów.
+const millBankLinks = [
+  [36,'courtW','west','SW',[83.8,51.7],[83.8,55.05]],
+  [37,'base','east','SE',[245.2,47.8],[248.8,46.6]],
+  [60,'base','courtW','court',[124.65,17.4],[121,17.4]],
+  [61,'base','bankW','W',[135.5,102.3],[135.5,109.55]],
+  [62,'base','bankV','V',[188.2,79.85],[188.2,83.25]]
+]
+
+function bankLinks(byCode) {
+  for (const [n,parent,code,key,markA,markB] of millBankLinks) {
+    const a=byCode.get(parent), b=byCode.get(code)
+    const at=(o,[x,y])=>[x*(o.frameScale||1)-o.frameHome[0],y*(o.frameScale||1)-o.frameHome[1]]
+    for (const [o,mark] of [[a,markA],[b,markB]]) {
+      features.get(o).numbers.push(...frameDigits(n,...at(o,mark),n===60))
+    }
+    const line=millBanks[key]
+    links.push({a,b,type:(n<38?'Pole ':'Płyta ')+n,line:[line[0],line.at(-1)].map(pt=>raw(a,...at(a,pt)))})
+  }
+}
+
+// Fragment obrysu od jednego styku do kolejnego. Końce dostarcza sam styk.
+// Punkty wewnątrz krawędzi są dopuszczalne także w spoinie między ciosami.
+function millBoundary(ring, from, to) {
+  function locate([x,y]) {
+    const i=ring.findIndex(([a,b],k)=>{
+      const [u,v]=ring[(k+1)%ring.length]
+      return Math.abs((x-a)*(v-b)-(y-b)*(u-a))<1e-5 &&
+        (x-a)*(x-u)+(y-b)*(y-v)<1e-5 && Math.hypot(x-u,y-v)>1e-6
+    })
+    if (i<0) throw Error('Styk poza obrysem płyty przy '+x+', '+y)
+    return i
+  }
+  const i=locate(from),j=locate(to)
+  const sector=i<j?ring.slice(i+1,j+1):ring.slice(i+1).concat(ring.slice(0,j+1))
+  const last=sector.at(-1)
+  if (Math.hypot(last[0]-to[0],last[1]-to[1])<1e-6) sector.pop()
+  return sector
+}
+
+function divideMillPlate(parts) {
+  const [whole,west,east]=parts
+  const outline=o=>outline2.base(o).map(([x,y])=>[o.x+x,o.y+y])
+  const center=outline(whole)
+  const arc=millBoundary
+  // Usuwamy z obwodu wewnętrzne zęby wersji 52-częściowej.
+  const outside=[
+    ...arc(center,[70,43],[253,43]), ...arc(outline(east),[253,43],[253,112]),
+    ...arc(center,[253,112],[70,112]), ...arc(outline(west),[70,112],[70,43])
+  ]
+  const path=(o,h)=>h.points.map(([u,v])=>[o.x+h.x+u*h.size,o.y+h.y+v*h.height])
+  // Pierwsze dwa wykopy z channelCuts są teraz brzegami płyt, nie otworami.
+  const [w,v]=whole.holes.slice(0,2).map(h=>path(whole,h))
+  const {SW,NW,SE,NE,court,W,V}=millBanks
+  const rim=(a,b)=>[...a.slice().reverse(),...arc(outside,a[0],b[0]),...b]
+  // Obwiednię otworu obchodzimy odwrotnie niż zewnętrzny obrys.
+  const bank=(channel,a,b)=>arc(channel,b.at(-1),a.at(-1)).reverse()
+  const floor=(a,b,channel)=>[...rim(a,b),...bank(channel,b,a)]
+  const shapes=[
+    ['base','Środek · komora', [...rim(court,SE),...bank(v,SE,V),...rim(V,W),...bank(w,W,court)]],
+    ['west','36 · Pole zachodnie',floor(NW,SW,w)],
+    ['east','37 · Pole wschodnie',floor(SE,NE,v)],
+    ['courtW','60 · Dziedziniec W',floor(SW,court,w)],
+    ['bankW','61 · Wlot W',floor(W,NW,w)],
+    ['bankV','62 · Wlot V',floor(NE,V,v)]
+  ]
+  const panels=shapes.map(([code,name,loop])=>{
+    const m=limits([loop])
+    return Object.assign(customPanel(name,loop,m.l,m.b,0,'Płasko'),
+      {frameCode:code,frameFloor:true,auto:false})
+  })
+  Object.assign(panels[0],{frameSurvey:whole.frameSurvey,frameDetail:whole.frameDetail,
+    frameSupport:true,frameChannels:true,frameDivided:true,frameBanks:1})
+  for (const o of [whole,west,east]) for (const hole of o.holes.slice(o===whole?2:0)) {
+    const points=path(o,hole)
+    const index=shapes.findIndex(([, ,loop])=>inside(points[0],loop))
+    if (index<0 || collide(points,shapes[index][2])) throw Error('Podział przecina otwór lub grawer przy '+points[0])
+    const panel=panels[index],m=limits([points])
+    panel.holes.push({...hole,x:m.l-panel.x+m.w/2,y:m.b-panel.y+m.h/2,size:m.w,height:m.h,
+      points:points.map(([x,y])=>[(x-m.l)/m.w-.5,(y-m.b)/m.h-.5])})
+  }
+  parts.splice(0,3,...panels.slice(0,3))
+  parts.push(...panels.slice(3))
+}
+
+// Numeracja poprzednich zapisów 55-częściowych.
 // Wspólny kontur dwóch sąsiednich płyt. Wymiary w mm oryginalnego rzutu.
 // Końce przy wlocie trafiają w spoiny graweru. Dwie poprzeczne linie
 // rozdzielają stopki filarów, bez dzielenia ich wpustów ani podpory EF.
@@ -14,47 +114,6 @@ const millSeams = [
       [213,111.06],[211.7,114.96],[222,114.96],[220.7,111.06],[224.64,111.06],
       [236.2,99.5],[253,99.5]] }
 ]
-
-// Obie połówki korzystają z identycznej polilinii w przeciwnych kierunkach.
-function divideMillLoop(loop, seam) {
-  const edge = ([x,y]) => loop.findIndex(([a,b],k) => {
-    const [u,v]=loop[(k+1)%loop.length]
-    return Math.abs((x-a)*(v-b)-(y-b)*(u-a))<1e-6 && (x-a)*(x-u)+(y-b)*(y-v)<0
-  })
-  const start=edge(seam[0]),end=edge(seam.at(-1))
-  if(start<0||end<0||start===end) throw Error('Sprawdź położenie podziału płyty')
-  const arc=(a,b)=>a<b?loop.slice(a+1,b+1):loop.slice(a+1).concat(loop.slice(0,b+1))
-  return [seam.concat(arc(end,start)),seam.slice().reverse().concat(arc(start,end))]
-}
-
-function divideMillPlate(parts) {
-  const whole=parts[0], pieces=new Map([['base',outline2.base(whole).map(([x,y])=>[x+whole.x,y+whole.y])]])
-  for(const s of millSeams){
-    const [a,b]=divideMillLoop(pieces.get(s.parent),s.line)
-    const [keep,other]=inside(s.marks[0],a)?[a,b]:[b,a]
-    pieces.set(s.parent,keep)
-    pieces.set(s.code,other)
-  }
-  const panels=[]
-  for(const [code,outline] of pieces){
-    const m=limits([outline]),s=millSeams.find(a=>a.code===code)
-    const piece=customPanel(s?s.n+' · '+s.name:'Środek · komora i dziedziniec V',outline,m.l,m.b,0,'Płasko')
-    Object.assign(piece,{frameCode:code,frameFloor:true,auto:false})
-    if(!s)Object.assign(piece,{frameSurvey:whole.frameSurvey,frameDetail:whole.frameDetail,
-      frameSupport:true,frameChannels:true,frameDivided:true})
-    panels.push(piece)
-  }
-  for(const hole of whole.holes){
-    const points=hole.points.map(([u,v])=>[whole.x+hole.x+u*hole.size,whole.y+hole.y+v*hole.height])
-    const panel=panels.find(o=>inside(points[0],pieces.get(o.frameCode)))
-    if(!panel||collide(points,pieces.get(panel.frameCode)))throw Error('Podział przecina otwór lub grawer')
-    const m=limits([points])
-    panel.holes.push({...hole,x:m.l-panel.x+m.w/2,y:m.b-panel.y+m.h/2,size:m.w,height:m.h,
-      points:points.map(([x,y])=>[(x-m.l)/m.w-.5,(y-m.b)/m.h-.5])})
-  }
-  parts[0]=panels[0]
-  parts.push(...panels.slice(1))
-}
 
 function millSeamLinks(byCode) {
   for(const {parent,code,marks,line,n} of millSeams){
@@ -99,7 +158,7 @@ function newDividedMill(){
   newFrame(true,true,true,true,true)
 }
 
-// Dwie dodatkowe kolejności sprawdzone dla niewielkiego arkusza oraz
+// Dodatkowe kolejności sprawdzone dla niewielkiego arkusza oraz
 // długiego pasa. Każdy wariant jest układany od nowa i oceniany razem
 // z ogólnymi strategiami. Nie wymuszamy pozycji ani liczby arkuszy.
 function millNestStrip(parts,W,step,pack) {
@@ -117,6 +176,17 @@ function millNestStrip(parts,W,step,pack) {
       sequence.push(preferred?{all:[preferred]}:item)
     }
     pack(sequence.concat([...byCode.values()]),limit,0)
+  }
+  if(p.parts[0].frameBanks){
+    tryOrder(300,[['W'],['V'],['base'],['bankV',90],['east'],['west'],['R1',180],['EF',90],
+      ['bankW'],['courtW'],['A1'],['D',90],['C'],['B1'],['S']])
+    tryOrder(300,[['V',180],['W'],['east'],['base',90],['west',0],['B1'],['bankV'],['EF',180],
+      ['bankW'],['R1'],['courtW'],['S'],['A1'],['D'],['C']])
+    tryOrder(400,[['W'],['V',180],['A1'],['base',90],['west'],['bankV',0],['bankW'],['EF'],
+      ['east',0],['R1'],['S'],['courtW'],['C',90],['B1'],['D']])
+    tryOrder(400,[['W',270],['V'],['base',0],['east',90],['west'],['bankW'],['courtW',90],['R1'],
+      ['bankV'],['EF'],['S',270],['C'],['A1'],['D'],['B1']])
+    return
   }
   tryOrder(300,[['W'],['courtW',180],['base'],['V'],['R1',270],['west',270],['bankV',180],
     ['A1'],['bankW'],['EF'],['east'],['B1'],['C',180],['D',180],['S']])

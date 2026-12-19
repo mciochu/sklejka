@@ -251,7 +251,8 @@ function frameLinks(){
   const markY=(split?1.6:4)*scale
   features.get(ef).numbers=frameDigits(++n,ef.w/2,markY)
   f.numbers.push(...frameDigits(n,ef.x-base.x+ef.w/2,ef.y-base.y+markY))
-  if(split){
+  if(base.frameBanks)bankLinks(byCode)
+  else if(split){
     for(const [wing,x,d] of [[west,70*scale,-scale],[east,253*scale,scale]]){
       const y=48*scale
       const mate=divided&&wing===west?byCode.get('courtW'):base
@@ -260,7 +261,7 @@ function frameLinks(){
       links.push({a:wing,b:mate,type:'Pole '+n,line:[raw(wing,x-wing.frameHome[0],0),raw(wing,x-wing.frameHome[0],wing.h)]})
     }
   }
-  if(divided)millSeamLinks(byCode)
+  if(divided&&!base.frameBanks)millSeamLinks(byCode)
   links.push({a:ef,b:base,type:'Klejenie EF 35',line:[raw(ef,0,16*scale),raw(ef,ef.w,16*scale)]})
 }
 

@@ -193,14 +193,16 @@ test('Nietulisko • układ wykopów i pełne podparcie muru V', () => {
     Math.hypot(x+p.parts[0].x-199.9,y-100)<1e-6))`),true)
 })
 
-test('Nietulisko • cztery fragmenty środka, komplet na 300 × 220 mm', () => {
+test('Nietulisko • styki na brzegach kanałów i komplet na 300 × 220 mm', () => {
   const {run}=editor()
   run('newDividedMill();p.bw=300;p.bh=220;restore(parseProject(JSON.stringify(p)))')
   assert.equal(run('p.parts.length'),55)
   assert.equal(run("$('left').innerHTML.includes('60–60')"),true)
   run('mode=1;ui()')
-  assert.equal(run("$('summary').innerHTML.includes('299.677 × 219.5 mm')"),true)
-  assert.equal(run("$('summary').innerHTML.includes('W otworze · L3-2')"),true)
+  assert.equal(run("$('summary').innerHTML.includes('298.471 × 219.85 mm')"),true)
+  assert.equal(run("$('summary').innerHTML.includes('W otworze · L2-5')"),true)
+  assert.equal(run("$('summary').innerHTML.includes('W otworze · P1-4')"),true)
+  assert.ok(run('Math.abs(bill.length-7432.829565)<.001'))
   assert.equal(run('p.parts.filter(o=>o.frameFloor).length'),6)
   assert.equal(run('links.length'),62)
   assert.equal(run('p.parts.flatMap(o=>features.get(o).slots).length'),56)
@@ -291,4 +293,58 @@ test('Walcownia zachowuje jeden arkusz, grawer kopii i 62 pary po zmianie skali'
   assert.ok(run('!currentLayout.bad && links.length===62 && parseProject(projectText()).parts.length===56'))
   run('undo();p.shared=false;p.bw=p.bh=600;applySize(1.5)')
   assert.ok(run('Math.abs(bounds3()[0]-480)<.001 && links.length===62 && p.t===3 && !currentLayout.bad'))
+})
+
+// Porównanie drzewa krawędzi. Każdy punkt podziału rozcina obie sąsiednie krawędzie.
+function floorProfile(lines, vertices) {
+  const edges = new Map()
+  for (const ring of lines) ring.forEach(([x,y],i)=>{
+    const [u,v]=ring[(i+1)%ring.length], dx=u-x, dy=v-y
+    const points=vertices.filter(([a,b])=>Math.abs((a-x)*dy-(b-y)*dx)<1e-6 &&
+      (a-u)*(a-x)+(b-v)*(b-y)<=1e-7)
+    points.sort(([a,b],[c,d])=>(a-c)*dx+(b-d)*dy)
+    for(let k=1;k<points.length;k++){
+      const pair=[points[k-1],points[k]].sort()
+      const key=JSON.stringify(pair)
+      edges.set(key,(edges.get(key)||0)+1)
+    }
+  })
+  const perimeter=[],joints=[]
+  for(const [key,n] of edges){
+    assert.ok(n===1||n===2,'Powtórzona krawędź '+key)
+    if(n===1)perimeter.push(key)
+    else joints.push(JSON.parse(key))
+  }
+  const length=joints.reduce((s,[[x,y],[a,b]])=>s+Math.hypot(a-x,b-y),0)
+  return {perimeter:perimeter.sort(),joints,length}
+}
+
+test('Podział po brzegach kanałów zachowuje cały rzut i oryginalny grawer', () => {
+  const {run}=editor()
+  const [whole,cut]=JSON.parse(run(`(()=>{
+    const sample=parts=>parts.filter(o=>o.frameFloor).map(o=>{
+      const shift=([x,y])=>[+(x+o.x).toFixed(5),+(y+o.y).toFixed(5)]
+      const lines=[outline2.base(o).map(shift)],marks=[]
+      for (const h of o.holes) {
+        const path=h.points.map(([x,y])=>shift([h.x+x*h.size,h.y+y*h.height]))
+        if(h.engrave)marks.push(path)
+        else lines.push(path)
+      }
+      return {lines,marks}
+    })
+    const plates=millFloors(true,true,true,true)
+    const original=sample(plates)
+    divideMillPlate(plates)
+    return JSON.stringify([original,sample(plates)])
+  })()`))
+  const marks=a=>a.flatMap(o=>o.marks).map(m=>JSON.stringify(m)).sort()
+  assert.equal(whole.length,3)
+  assert.equal(cut.length,6)
+  assert.deepEqual(marks(cut),marks(whole))
+  const [before,after]=[whole,cut].map(a=>a.flatMap(o=>o.lines))
+  const points=[...new Map([...before,...after].flat().map(pt=>[pt.join(','),pt])).values()]
+  const result=floorProfile(after,points)
+  assert.deepEqual(result.perimeter,floorProfile(before,points).perimeter)
+  assert.ok(Math.abs(result.length-235.463773)<.00001)
+  assert.ok(result.length<.47*510.052184) // łączna długość styków w wersji 1.6
 })

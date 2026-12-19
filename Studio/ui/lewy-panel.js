@@ -95,7 +95,9 @@ function renderProjectPanel(sheet, f) {
     esc(
       p.parts.some(a=>a.frameDetail)
         ? (p.parts.some(a=>a.frameDivided)
-            ? 'Na płaskim stole połącz dziedzińce 60–60 i dołóż wloty 61–61 oraz 62–62. Wkładaj zaczepy od góry. '
+            ? (p.parts.some(o=>o.frameBanks)
+                ? 'Na płaskim stole dopasuj uskok 60–60 i wloty 61–61 oraz 62–62. Od góry włóż oba końce każdego skrzydła przy narożach kanałów. Sprawdź ułożenie z murami W i V, potem sklej styki płyt. '
+                : 'Na płaskim stole połącz dziedzińce 60–60 i dołóż wloty 61–61 oraz 62–62. Wkładaj zaczepy od góry. ')
             : '') +
           'Pola 36 i 37 połącz na płasko. Dopasuj ściany i filary według numerów 1–34 oraz 38–59. Przyklej filary w gniazdach. Kanał 35 ułóż grawerem do góry, krótkim końcem do C.'
         : p.parts.some(a=>a.frameCode==='west')
