@@ -2,7 +2,7 @@
 const fs = require('node:fs'),
   path = require('node:path'),
   vm = require('node:vm')
-const { root, manifest } = require('../tools/manifest.cjs')
+const { root, manifest } = require('../manifest.cjs')
 module.exports = function editor(dir = root) {
   const noop = () => {},
     els = new Map()

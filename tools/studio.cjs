@@ -1,5 +1,5 @@
 // Użycie: node tools/studio.cjs [check|find|build]
-const { root, manifest, entry } = require('./manifest.cjs')
+const { root, manifest, entry, portableFiles } = require('./manifest.cjs')
 const fs = require('node:fs'),
   path = require('node:path'),
   vm = require('node:vm')
@@ -39,7 +39,7 @@ function check() {
   }
   const bytes = scripts.reduce((sum, s) => sum + Buffer.byteLength(read(s.src)), 0)
   console.log(scripts.length + ' modułów JS · ' + Math.round(bytes / 1024) + ' KiB kodu przy starcie')
-  const r = spawnSync(process.execPath, ['--test', 'test/studio.test.cjs'], {
+  const r = spawnSync(process.execPath, ['--test', 'tools/test/studio.test.cjs'], {
     cwd: root,
     stdio: 'inherit'
   })
@@ -53,10 +53,10 @@ async function build() {
   if (fs.lstatSync(out).isSymbolicLink()) throw Error('Nie zapisuję przez dowiązanie dist.')
   // Kopiuj tylko pliki z manifestu. Zachowaj projekty użytkownika obok programu.
   const result = path.join(out, 'Sklejka-Studio')
-  const portable = [...files, 'Podzial.html', 'README.md', 'ZRODLA.md']
-  for (const f of portable) {
+  const portable = portableFiles(files)
+  for (const [source, destination] of portable) {
     let dir = result
-    const parts = f.split('/')
+    const parts = destination.split('/')
     const name = parts.pop()
     for (const segment of ['', ...parts]) {
       dir = path.join(dir, segment)
@@ -67,7 +67,7 @@ async function build() {
     const target = path.join(dir, name)
     const info = fs.lstatSync(target, { throwIfNoEntry: false })
     if (info && (!info.isFile() || info.nlink > 1)) throw Error('Nieprawidłowy plik ' + target)
-    fs.copyFileSync(path.join(root, f), target)
+    fs.copyFileSync(path.join(root, source), target)
   }
   console.log('Gotowe · ' + path.join(result, entry) + ' · ' + portable.length + ' plików')
 }

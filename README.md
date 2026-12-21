@@ -2,13 +2,19 @@
 
 Projektowanie modeli 3D z płaskich części ze sklejki i eksport arkuszy SVG do LightBurn. Program działa lokalnie w przeglądarce.
 
+**[Pobierz Sklejka-Studio-1.7.zip](https://github.com/mciochu/sklejka/releases/download/v1.7/Sklejka-Studio-1.7.zip)** · [Wszystkie wydania](https://github.com/mciochu/sklejka/releases)
+
 ## Uruchomienie
 
-1. W folderze programu znajdź **Sklejka.html** oraz katalog **Studio**.
-2. Otwórz **Sklejka.html** w aktualnym Edge, Chrome lub Firefox.
-3. Na pendrive skopiuj razem **Sklejka.html** i cały folder **Studio**. Opcjonalnie dodaj skrót **Podzial.html** i pliki dokumentacji.
+Rozpakuj cały ZIP. Otwórz jeden z dwóch plików dwuklikiem w Edge, Chrome lub Firefox.
 
-Do pracy z modelem nie potrzeba instalatora, serwera, konta ani połączenia z internetem. Po otwarciu zobaczysz makietę walcowni w Nietulisku Dużym. Przycisk **＋ Nowy** otwiera pusty projekt.
+| W folderze programu | Do czego służy |
+| --- | --- |
+| **Podzial.html** | Otwiera walcownię z dzieloną podstawą, 55 części na arkuszu 300 × 220 mm. |
+| **Sklejka.html** | Otwiera edytor z wariantem 30-częściowym. Wybierz **＋ Nowy**, żeby zacząć od zera. |
+| **Studio/** | Zawiera kod edytora, generatory offline, instrukcję i źródła. Pozostaw ten katalog obok obu plików HTML. |
+
+Na pendrive skopiuj cały rozpakowany folder. Program działa bez instalatora, serwera, konta i internetu. Własne projekty zapisuj osobno jako JSON, żeby zachować je przy zmianie wersji.
 
 ## Od szkicu do lasera
 
@@ -48,7 +54,7 @@ Wymiary zabytku są przybliżone. [Materiały do makiety i źródła programu](Z
 
 ## Dla rozwijających program
 
-HTML jest również listą skryptów i stylów. Po edycji wystarczy odświeżyć kartę. [Mapa kodu i wskazówki dla AI](https://github.com/mciochu/sklejka/blob/main/AGENTS.md) pomagają znaleźć miejsce zmiany bez czytania całej aplikacji.
+W [repozytorium](https://github.com/mciochu/sklejka) są dwa katalogi. `Studio/` zawiera program, a `tools/` narzędzia wydania i testy w `tools/test/`. Plik `Sklejka.html` określa kolejność skryptów i stylów. Po edycji wystarczy odświeżyć kartę. Zobacz też [mapę kodu](https://github.com/mciochu/sklejka/blob/main/AGENTS.md).
 
 Opcjonalne narzędzia korzystają z Node.js 22 lub nowszego i standardowej biblioteki. Nie trzeba instalować pakietów.
 
@@ -56,7 +62,9 @@ Opcjonalne narzędzia korzystają z Node.js 22 lub nowszego i standardowej bibli
 | --- | --- |
 | `node tools/studio.cjs find millChannel` | Definicja i miejsca użycia funkcji z numerami linii |
 | `node tools/studio.cjs check` | Kontrola plików, składni i testy funkcjonalne |
-| `node tools/studio.cjs build` | Testy i przenośny folder `dist/Sklejka-Studio/`. Kliknij dwukrotnie `Sklejka.html`. |
+| `node tools/studio.cjs build` | Testy i przenośny folder `dist/Sklejka-Studio/` z dwoma plikami HTML i katalogiem `Studio/`. |
+
+Wydanie powstaje z listy `portableFiles` w `tools/manifest.cjs`. Dokumentacja trafia do `Studio/`. Do ZIP-a włączaj wyłącznie pliki z tej listy, ponieważ w `dist/` mogą być też prywatne zapisy. Gotowa paczka jest załącznikiem do wydania na GitHubie.
 
 ## Biblioteka generatorów
 

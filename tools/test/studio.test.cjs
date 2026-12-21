@@ -3,6 +3,21 @@ const assert = require('node:assert/strict')
 const editor = require('./editor.cjs')
 const { run, loaded, document } = editor()
 
+test('Wydanie offline ma dwa skróty, katalog Studio i komplet plików z HTML', () => {
+  const { manifest, portableFiles } = require('../manifest.cjs')
+  const { files } = manifest()
+  const entries = portableFiles(files)
+  const paths = new Map(entries)
+  assert.deepEqual([...new Set(entries.map(([, dst]) => dst.split('/')[0]))].sort(), [
+    'Podzial.html', 'Sklejka.html', 'Studio'
+  ])
+  for (const file of files) assert.equal(paths.get(file), file)
+  assert.equal(paths.get('Podzial.html'), 'Podzial.html')
+  assert.equal(paths.get('README.md'), 'Studio/README.md')
+  assert.equal(paths.get('ZRODLA.md'), 'Studio/ZRODLA.md')
+  assert.equal(entries.length, files.length + 3)
+})
+
 test('Uruchomienie lokalne i walcownia z płaskim kanałem EF', () => {
   assert.equal(loaded.length, 0)
   assert.equal(run('p.parts.length'), 30)

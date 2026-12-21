@@ -33,4 +33,20 @@ function manifest(dir = root) {
   }
   return { scripts, files, css }
 }
-module.exports = { root, manifest, entry }
+// Lista do wydania powstaje ze źródeł. W dist mogą leżeć prywatne projekty.
+function portableFiles(files) {
+  const entries = [
+    ...files.map((file) => [file, file]),
+    ['Podzial.html', 'Podzial.html'],
+    ['README.md', 'Studio/README.md'],
+    ['ZRODLA.md', 'Studio/ZRODLA.md']
+  ]
+  const targets = new Set()
+  for (const [source, target] of entries) {
+    if (targets.has(target.toLowerCase())) throw Error('Powtórzony plik wydania: ' + target)
+    if (!fs.lstatSync(path.join(root, source)).isFile()) throw Error('Nieprawidłowe źródło: ' + source)
+    targets.add(target.toLowerCase())
+  }
+  return entries
+}
+module.exports = { root, manifest, entry, portableFiles }
